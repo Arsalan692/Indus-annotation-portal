@@ -5,7 +5,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { ButtonLink } from '../../components/ui/Button'
 import { usePortalData } from '../../app/portalData'
 import { useSession } from '../../app/session'
-import { nextFree } from '../../lib/pool'
+import { continueTarget } from '../../lib/pool'
 import { useLoadGate } from './LoadState'
 
 /**
@@ -19,11 +19,7 @@ export function AnnotateIndexPage() {
   if (gate) return gate
   if (!session) return null
 
-  const myDrafts = portal.order.filter((c) => {
-    const a = portal.annotationByCode.get(c)
-    return a && a.status === 'draft' && a.annotatorId === session.userId
-  })
-  const target = myDrafts[0] ?? nextFree(portal.order, portal.annotationByCode)
+  const target = continueTarget(portal.order, portal.annotationByCode, session.userId)
   if (target) return <Navigate to={`/annotate/${target}`} replace />
 
   return (

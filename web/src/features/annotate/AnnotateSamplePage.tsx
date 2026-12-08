@@ -85,6 +85,8 @@ function AnnotateSample({ sample }: { sample: ManifestSample }) {
   const [saveState, setSaveState] = useState<SaveState>(existing ? { kind: 'saved', at: Date.parse(existing.updatedAt) } : { kind: 'idle' })
   const [submitting, setSubmitting] = useState(false)
   const [justSaved, setJustSaved] = useState(false)
+  // Opened as an already finished sample: the main button saves changes and goes back, instead of moving on.
+  const [editing] = useState(() => existing?.status === 'submitted' && !readOnly)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
 
   const dirty = useRef(false)
@@ -238,10 +240,17 @@ function AnnotateSample({ sample }: { sample: ManifestSample }) {
     if (!saved) return
     // A short beat with a tick on the button, so the save is felt before the next sample appears.
     setJustSaved(true)
-    toast({ title: `${sample.code} saved`, description: 'Opening the next sample.' })
+    toast(
+      editing
+        ? { title: `${sample.code} updated`, description: 'Your changes are saved.' }
+        : { title: `${sample.code} saved`, description: 'Opening the next sample.' },
+    )
     await new Promise((r) => window.setTimeout(r, 320))
-    goNext(saved)
-  }, [readOnly, data, persist, sample.code, toast, goNext])
+    if (editing) {
+      if (((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0) navigate(-1)
+      else navigate('/')
+    } else goNext(saved)
+  }, [readOnly, data, persist, sample.code, toast, goNext, editing, navigate])
 
   const skip = useCallback(() => goNext(latest.current), [goNext])
   const canGoBack = ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0
@@ -255,7 +264,7 @@ function AnnotateSample({ sample }: { sample: ManifestSample }) {
         return
       }
       if (e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target)) return
-      if (document.querySelector('[role="dialog"], [role="menu"]')) return
+      if (document.querySelector('[role="dialog"]:not([aria-label$="full screen"]), [role="menu"]')) return
       const inGroup = (e.target as HTMLElement | null)?.closest?.('[role="radiogroup"], [role="tablist"]')
       switch (e.key) {
         case 'ArrowLeft':
@@ -266,6 +275,9 @@ function AnnotateSample({ sample }: { sample: ManifestSample }) {
           break
         case 'f':
         case 'F':
+          viewer.current?.toggleFullScreen()
+          break
+        case '0':
           viewer.current?.fit()
           break
         case '1':
@@ -371,7 +383,7 @@ function AnnotateSample({ sample }: { sample: ManifestSample }) {
             )}
           </div>
 
-          {!readOnly && (
+          {!readOnly && !editing && (
             <Button variant="ghost" onClick={skip} icon={<SkipForward size={16} />} className="hidden sm:inline-flex" title="Leave this sample for now">
               Skip
             </Button>
@@ -397,7 +409,7 @@ function AnnotateSample({ sample }: { sample: ManifestSample }) {
             }
             className={cn('min-w-[132px]', !readOnly && showIssues && remaining > 0 && 'bg-[#5d82d6]', justSaved && 'disabled:bg-accent disabled:border-accent')}
           >
-            {readOnly ? 'Next sample' : justSaved ? 'Saved' : 'Save & next'}
+            {readOnly ? 'Next sample' : justSaved ? 'Saved' : editing ? 'Save changes' : 'Save & next'}
           </Button>
         </footer>
       </aside>

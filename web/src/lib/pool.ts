@@ -36,8 +36,11 @@ export function nextFree(
 
 export interface PoolCounts {
   total: number
+  /** Submitted by anyone. */
   submitted: number
   submittedByMe: number
+  /** Started but not submitted, by anyone. */
+  inProgress: number
   myDrafts: number
   free: number
 }
@@ -45,14 +48,36 @@ export interface PoolCounts {
 export function poolCounts(order: readonly string[], byCode: ReadonlyMap<string, Annotation>, userId: string): PoolCounts {
   let submitted = 0
   let submittedByMe = 0
+  let inProgress = 0
   let myDrafts = 0
+  let free = 0
   for (const code of order) {
     const a = byCode.get(code)
-    if (!a) continue
+    if (!a) {
+      free++
+      continue
+    }
     if (a.status === 'submitted') {
       submitted++
       if (a.annotatorId === userId) submittedByMe++
-    } else if (a.annotatorId === userId) myDrafts++
+    } else {
+      inProgress++
+      if (a.annotatorId === userId) myDrafts++
+    }
   }
-  return { total: order.length, submitted, submittedByMe, myDrafts, free: order.filter((c) => !byCode.has(c)).length }
+  return { total: order.length, submitted, submittedByMe, inProgress, myDrafts, free }
+}
+
+/** Where "Continue" goes: your oldest unfinished draft first, else the next free sample. */
+export function continueTarget(order: readonly string[], byCode: ReadonlyMap<string, Annotation>, userId: string): string | null {
+  const draft = order.find((c) => {
+    const a = byCode.get(c)
+    return a?.status === 'draft' && a.annotatorId === userId
+  })
+  return draft ?? nextFree(order, byCode)
+}
+
+/** Your answers, most recently changed first. */
+export function mine(byCode: ReadonlyMap<string, Annotation>, userId: string): Annotation[] {
+  return [...byCode.values()].filter((a) => a.annotatorId === userId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 }

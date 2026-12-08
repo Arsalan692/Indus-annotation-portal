@@ -11,18 +11,20 @@ import {
   type ReactNode,
 } from 'react'
 import { motion } from 'motion/react'
-import { AlertTriangle, Check, Maximize, Minus, Plus, RotateCw } from 'lucide-react'
+import { AlertTriangle, Check, Expand, Minus, Plus, RotateCw, Shrink, X } from 'lucide-react'
 import { glide } from '../../lib/motion'
 import { QUALITIES, type ImageQuality } from '../../config/patterns'
 import { imageUrl, type ManifestImage } from '../../lib/manifest'
 import { isLoaded, markLoaded } from '../../lib/prefetch'
 import { cn } from '../../lib/cn'
 import { Spinner } from '../../components/ui/Spinner'
+import { Kbd } from '../../components/ui/Kbd'
 
 export interface ViewerHandle {
   fit: () => void
   oneToOne: () => void
   zoomBy: (factor: number) => void
+  toggleFullScreen: () => void
 }
 
 interface Props {
@@ -136,7 +138,61 @@ export const ImageViewer = forwardRef<ViewerHandle, Props>(function ImageViewer(
     [img.key, zoomAt, size.w, size.h],
   )
 
-  useImperativeHandle(ref, () => ({ fit, oneToOne, zoomBy }), [fit, oneToOne, zoomBy])
+  // ---------- full screen ----------
+  // The viewer fills the whole window (covering the header and answers) and, where the browser
+  // allows, the whole screen too. Esc or the Exit button returns. Zoom resets to fit both ways.
+  const [expanded, setExpanded] = useState(false)
+
+  const exitFullScreen = useCallback(() => {
+    setExpanded(false)
+    setView(null)
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined)
+  }, [])
+
+  const toggleFullScreen = useCallback(() => {
+    if (expanded) return exitFullScreen()
+    setExpanded(true)
+    setView(null)
+    document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => undefined)
+  }, [expanded, exitFullScreen])
+
+  useEffect(() => {
+    if (!expanded) return
+    // Browser full screen ended (the browser handles Esc itself): leave our mode too. Only once it
+    // had really started; some embedded browsers refuse or drop it, and then the window-filling
+    // mode alone stays on.
+    let entered = !!document.fullscreenElement
+    const onChange = () => {
+      if (document.fullscreenElement) entered = true
+      else if (entered) {
+        entered = false
+        setExpanded(false)
+        setView(null)
+      }
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.fullscreenElement) exitFullScreen()
+    }
+    document.addEventListener('fullscreenchange', onChange)
+    window.addEventListener('keydown', onKey)
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('fullscreenchange', onChange)
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = overflow
+    }
+  }, [expanded, exitFullScreen])
+
+  // Leaving the sample while in full screen: give the browser its normal window back.
+  useEffect(
+    () => () => {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => undefined)
+    },
+    [],
+  )
+
+  useImperativeHandle(ref, () => ({ fit, oneToOne, zoomBy, toggleFullScreen }), [fit, oneToOne, zoomBy, toggleFullScreen])
 
   // Wheel zoom needs a non-passive listener to stop the page from scrolling.
   useEffect(() => {
@@ -159,6 +215,9 @@ export const ImageViewer = forwardRef<ViewerHandle, Props>(function ImageViewer(
 
   function onPointerDown(e: PointerEvent<HTMLDivElement>) {
     if (e.button !== 0) return
+    // Presses on the toolbar and badges belong to those buttons, not to dragging the image
+    // (capturing the pointer here would swallow their clicks).
+    if ((e.target as HTMLElement).closest('button, a, [role="button"]')) return
     setSmoothKey(null)
     e.currentTarget.setPointerCapture(e.pointerId)
     pointers.current.set(e.pointerId, local(e))
@@ -200,6 +259,7 @@ export const ImageViewer = forwardRef<ViewerHandle, Props>(function ImageViewer(
   }
 
   function onDoubleClick(e: MouseEvent<HTMLDivElement>) {
+    if ((e.target as HTMLElement).closest('button, a, [role="button"]')) return
     const r = stageRef.current!.getBoundingClientRect()
     setSmoothKey(img.key)
     if (current.scale < 0.999) zoomAt(1 / current.scale, e.clientX - r.left, e.clientY - r.top)
@@ -211,7 +271,12 @@ export const ImageViewer = forwardRef<ViewerHandle, Props>(function ImageViewer(
   const pct = Math.round(current.scale * 100)
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-viewer text-[#c4cad4]">
+    <div
+      className={cn('flex flex-col bg-viewer text-[#c4cad4]', expanded ? 'fixed inset-0 z-[70]' : 'h-full min-h-0')}
+      role={expanded ? 'dialog' : undefined}
+      aria-modal={expanded || undefined}
+      aria-label={expanded ? `Sample ${sampleCode}, full screen` : undefined}
+    >
       <div
         ref={stageRef}
         role="img"
@@ -265,6 +330,7 @@ export const ImageViewer = forwardRef<ViewerHandle, Props>(function ImageViewer(
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
           <div className="pointer-events-auto flex flex-wrap items-center gap-2">
             <span className="rounded-md bg-black/55 px-2.5 py-1 text-xs font-medium text-white backdrop-blur">
+              {expanded && <span className="mr-1.5 font-semibold">{sampleCode} ·</span>}
               Image {index + 1} of {images.length}
             </span>
             {q !== 'good' && (
@@ -273,7 +339,7 @@ export const ImageViewer = forwardRef<ViewerHandle, Props>(function ImageViewer(
               </span>
             )}
           </div>
-          <div className="pointer-events-auto" aria-live="polite">
+          <div className="pointer-events-auto flex items-center gap-2" aria-live="polite">
             {fullFailed ? (
               <button
                 onClick={() => {
@@ -293,26 +359,45 @@ export const ImageViewer = forwardRef<ViewerHandle, Props>(function ImageViewer(
                 <Spinner size={12} /> Loading full quality
               </span>
             )}
+            {expanded && (
+              <button
+                type="button"
+                onClick={exitFullScreen}
+                className="inline-flex h-9 items-center gap-2 rounded-md bg-white px-3 text-sm font-medium text-ink shadow-lg transition-colors hover:bg-[#e8eefb]"
+              >
+                <X size={16} aria-hidden /> Exit full screen <Kbd>Esc</Kbd>
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Zoom controls */}
-        <div className="absolute bottom-3 right-3 flex items-center gap-1 rounded-[10px] border border-white/10 bg-black/60 p-1 text-white backdrop-blur">
-          <ZoomButton label="Zoom out" onClick={() => zoomBy(1 / 1.4)}>
-            <Minus size={16} />
+        {/* Zoom controls: clear words, big targets (bigger in full screen) */}
+        <div
+          className={cn(
+            'absolute bottom-3 right-3 flex items-center gap-1 rounded-[12px] border border-white/10 bg-black/65 p-1 text-white shadow-lg backdrop-blur',
+            expanded && 'bottom-5 right-1/2 translate-x-1/2 gap-1.5 p-1.5',
+          )}
+        >
+          <ZoomButton label="Zoom out (−)" onClick={() => zoomBy(1 / 1.4)} big={expanded}>
+            <Minus size={17} />
           </ZoomButton>
           <span className="w-12 text-center text-xs tabular-nums text-white/85" aria-hidden>
             {pct}%
           </span>
-          <ZoomButton label="Zoom in" onClick={() => zoomBy(1.4)}>
-            <Plus size={16} />
+          <ZoomButton label="Zoom in (+)" onClick={() => zoomBy(1.4)} big={expanded}>
+            <Plus size={17} />
           </ZoomButton>
           <span className="mx-0.5 h-5 w-px bg-white/15" aria-hidden />
-          <ZoomButton label="Fit to screen (F)" onClick={fit} active={isFit}>
-            <Maximize size={15} />
+          <ZoomButton label="Fit the whole image (0)" onClick={fit} active={isFit} big={expanded} wide>
+            Fit
           </ZoomButton>
-          <ZoomButton label="Actual pixels, 1:1 (1)" onClick={oneToOne} active={Math.abs(current.scale - 1) < 1e-6}>
-            <span className="text-[11px] font-semibold tracking-tight">1:1</span>
+          <ZoomButton label="Actual pixels, 1:1 (1)" onClick={oneToOne} active={Math.abs(current.scale - 1) < 1e-6} big={expanded} wide>
+            1:1
+          </ZoomButton>
+          <span className="mx-0.5 h-5 w-px bg-white/15" aria-hidden />
+          <ZoomButton label={expanded ? 'Exit full screen (F)' : 'Full screen (F)'} onClick={toggleFullScreen} active={expanded} big={expanded} wide>
+            {expanded ? <Shrink size={16} aria-hidden /> : <Expand size={16} aria-hidden />}
+            <span className="hidden sm:inline">{expanded ? 'Exit' : 'Full screen'}</span>
           </ZoomButton>
         </div>
       </div>
@@ -330,7 +415,8 @@ export const ImageViewer = forwardRef<ViewerHandle, Props>(function ImageViewer(
                 aria-label={`Image ${i + 1}${iq !== 'good' ? `, flagged: ${QUALITIES.find((x) => x.value === iq)?.label}` : ''}`}
                 onClick={() => onIndexChange(i)}
                 className={cn(
-                  'relative h-14 w-[74px] shrink-0 overflow-hidden rounded-md bg-black transition-opacity duration-200',
+                  'relative shrink-0 overflow-hidden rounded-md bg-black transition-opacity duration-200',
+                  expanded ? 'h-16 w-[86px]' : 'h-14 w-[74px]',
                   active ? 'opacity-100' : 'opacity-60 hover:opacity-100',
                 )}
               >
@@ -358,7 +444,15 @@ export const ImageViewer = forwardRef<ViewerHandle, Props>(function ImageViewer(
   )
 })
 
-function ZoomButton({ label, onClick, active, children }: { label: string; onClick: () => void; active?: boolean; children: ReactNode }) {
+function ZoomButton({ label, onClick, active, big, wide, children }: {
+  label: string
+  onClick: () => void
+  active?: boolean
+  big?: boolean
+  /** Holds text (e.g. "Fit"), so it gets side padding instead of a square. */
+  wide?: boolean
+  children: ReactNode
+}) {
   return (
     <button
       type="button"
@@ -366,7 +460,9 @@ function ZoomButton({ label, onClick, active, children }: { label: string; onCli
       aria-label={label}
       title={label}
       className={cn(
-        'flex size-8 items-center justify-center rounded-md transition-colors duration-150 hover:bg-white/15',
+        'flex items-center justify-center gap-1.5 rounded-md text-[12.5px] font-semibold transition-colors duration-150 hover:bg-white/15',
+        big ? 'h-10' : 'h-8',
+        wide ? 'px-2.5' : big ? 'w-10' : 'w-8',
         active && 'bg-white/15 text-[#a9c4f7]',
       )}
     >

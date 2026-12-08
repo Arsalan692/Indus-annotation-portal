@@ -73,7 +73,9 @@ svg { flex-shrink: 0; }
 @keyframes specimen-float { from { transform: translateY(-5px); } to { transform: translateY(6px); } }
 .specimen-float { position: relative; animation: specimen-float 6.5s ease-in-out infinite alternate; }
 
-.page-enter { animation: fade-up .32s var(--ease-out) both; }
+/* backwards, not both: once finished it leaves no transform behind, so full-screen layers inside
+   a page can cover the whole window. */
+.page-enter { animation: fade-up .32s var(--ease-out) backwards; }
 /* Menus grow out of the button that opened them (Radix provides the origin). */
 .menu-enter {
   transform-origin: var(--radix-dropdown-menu-content-transform-origin);

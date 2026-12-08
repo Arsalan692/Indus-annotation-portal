@@ -3,7 +3,8 @@ import { Kbd } from '../../components/ui/Kbd'
 
 const ROWS: Array<[string[], string]> = [
   [['←', '→'], 'Previous / next image of this sample'],
-  [['F'], 'Fit image to screen'],
+  [['F'], 'Full screen on / off (Esc also exits)'],
+  [['0'], 'Fit the whole image'],
   [['1'], 'Actual pixels (1:1)'],
   [['+', '−'], 'Zoom in / out (or mouse wheel)'],
   [['N'], 'Set nuclear, cytoplasmic and mitotic to Negative'],
