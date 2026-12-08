@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Check, ChevronLeft, CloudOff, Eye, SearchX, SkipForward } from 'lucide-react'
+import { ArrowRight, Check, ChevronLeft, CloudOff, Eye, SearchX, ShieldCheck, SkipForward } from 'lucide-react'
 import { glide } from '../../lib/motion'
 import { usePortalData } from '../../app/portalData'
 import { useSession } from '../../app/session'
@@ -19,7 +19,7 @@ import {
   type AnnotationData,
 } from '../../lib/annotation'
 import { imageUrl, type ManifestSample } from '../../lib/manifest'
-import { nextFree } from '../../lib/pool'
+import { entryFromAnnotation, nextFree, takenBy } from '../../lib/pool'
 import { prefetch } from '../../lib/prefetch'
 import { cn } from '../../lib/cn'
 import { TakenError } from '../../store/annotations'
@@ -27,10 +27,13 @@ import { AnswerPanel } from './AnswerPanel'
 import { ImageViewer, type ViewerHandle } from './ImageViewer'
 import { ShortcutsDialog } from './ShortcutsDialog'
 import { useLoadGate } from './LoadState'
+import { TakenSample } from './TakenSample'
+import { SampleHistory } from './SampleHistory'
 
 export function AnnotateSamplePage() {
   const { code = '' } = useParams()
   const portal = usePortalData()
+  const { session } = useSession()
   const gate = useLoadGate()
   if (gate) return gate
 
@@ -49,9 +52,34 @@ export function AnnotateSamplePage() {
       </Page>
     )
   }
+  // Someone else has it (finished, drafting, or open right now). Admins can open finished and draft
+  // answers to correct them; everyone else sees the images and who has it.
+  const taken = session ? takenBy(code, portal.pool, session.userId) : null
+  const adminCanOpen = session?.role === 'admin' && portal.annotationByCode.has(code)
+  if (taken && !adminCanOpen) return <TakenSample key={code} sample={sample} name={taken.name} finished={taken.finished} />
+
   // Keyed by code: every sample starts with fresh local state.
   return <AnnotateSample key={code} sample={sample} />
 }
+
+/**
+ * Reservations held by open samples. React (in development) mounts components twice; counting
+ * holds and releasing a moment later stops that from dropping a reservation that is still wanted.
+ */
+const holds = new Map<string, number>()
+function holdOn(code: string) {
+  holds.set(code, (holds.get(code) ?? 0) + 1)
+}
+function holdOff(code: string, release: () => void) {
+  holds.set(code, (holds.get(code) ?? 1) - 1)
+  window.setTimeout(() => {
+    if ((holds.get(code) ?? 0) <= 0) {
+      holds.delete(code)
+      release()
+    }
+  }, 400)
+}
+const RESERVE_EVERY_MS = 10 * 60_000
 
 type SaveState = { kind: 'idle' } | { kind: 'saving' } | { kind: 'saved'; at: number } | { kind: 'error'; message: string }
 
@@ -73,7 +101,11 @@ function AnnotateSample({ sample }: { sample: ManifestSample }) {
 
   const keys = useMemo(() => sample.images.map((i) => i.key), [sample])
   const existing = portal.annotationByCode.get(sample.code) ?? null
-  const readOnly = !!existing && !!session && existing.annotatorId !== session.userId
+  const isAdmin = session?.role === 'admin'
+  const othersAnswer = !!existing && !!session && existing.annotatorId !== session.userId
+  // Admins may correct anyone's answer; everyone else only their own.
+  const readOnly = othersAnswer && !isAdmin
+  const adminCorrecting = othersAnswer && isAdmin
 
   const [data, setData] = useState<AnnotationData>(() => {
     const base = existing?.data ?? emptyData(keys)
@@ -147,8 +179,8 @@ function AnnotateSample({ sample }: { sample: ManifestSample }) {
         } catch (e) {
           dirty.current = true
           if (e instanceof TakenError) {
-            toast({ tone: 'warn', title: 'Someone else has this sample', description: `${e.by} started it first. Opening another one.` })
-            navigate('/annotate', { replace: true })
+            toast({ tone: 'warn', title: 'Someone else has this sample', description: `${e.by[0].toUpperCase()}${e.by.slice(1)} started it first. Opening another one.` })
+            void portal.refresh().then(() => navigate('/annotate', { replace: true }))
             return null
           }
           setSaveState({ kind: 'error', message: e instanceof Error ? e.message : 'Could not save.' })
@@ -161,10 +193,44 @@ function AnnotateSample({ sample }: { sample: ManifestSample }) {
     },
     [session, readOnly, sample.code, keys, portal, takeSeconds, toast, navigate],
   )
+  const portalRef = useRef(portal)
+  useEffect(() => {
+    portalRef.current = portal
+  }, [portal])
   const persistRef = useRef(persist)
   useEffect(() => {
     persistRef.current = persist
   }, [persist])
+
+  // ---------- reservation: hold a free sample while it is open ----------
+  const startedFree = useRef(!existing && !readOnly)
+  useEffect(() => {
+    if (!startedFree.current) return
+    const code = sample.code
+    let cancelled = false
+    const hold = () =>
+      portal
+        .reserve(code)
+        .then((ok) => {
+          if (ok || cancelled || latest.current) return
+          toast({ tone: 'warn', title: 'A colleague just opened this sample', description: 'Opening another one for you.' })
+          void portal.refresh().then(() => navigate('/annotate', { replace: true }))
+        })
+        .catch(() => undefined) // offline: carry on; saving will still refuse a taken sample
+    holdOn(code)
+    void hold()
+    const id = window.setInterval(hold, RESERVE_EVERY_MS)
+    return () => {
+      cancelled = true
+      window.clearInterval(id)
+      // Opened but never answered: give it back to the pool.
+      holdOff(code, () => {
+        if (!latest.current) void portal.release(code).catch(() => undefined)
+      })
+    }
+    // Once per sample.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sample.code])
 
   // Autosave a little after each change. A submitted sample is only re-saved while still complete.
   const change = useCallback(
@@ -195,21 +261,28 @@ function AnnotateSample({ sample }: { sample: ManifestSample }) {
       if (submitted && validate(dataRef.current).length > 0) return
       void persistRef.current(dataRef.current, 'draft')
     }
-    window.addEventListener('pagehide', flush)
+    // Tab closing or reloading: also give back a sample that was opened but never answered.
+    const onPageHide = () => {
+      flush()
+      if (startedFree.current && !latest.current && !dirty.current) portalRef.current.releaseOnExit(sample.code)
+    }
+    window.addEventListener('pagehide', onPageHide)
     return () => {
-      window.removeEventListener('pagehide', flush)
+      window.removeEventListener('pagehide', onPageHide)
       flush()
     }
+    // Once per sample (the component is keyed by sample code).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // ---------- navigation ----------
   const nextCode = useCallback(
     (saved: Annotation | null) => {
-      const map = new Map(portal.annotationByCode)
-      if (saved) map.set(saved.sampleCode, saved)
-      return nextFree(portal.order, map, sample.code)
+      const pool = new Map(portal.pool)
+      if (saved) pool.set(saved.sampleCode, entryFromAnnotation(saved))
+      return nextFree(portal.order, pool, session?.userId ?? '', sample.code)
     },
-    [portal.annotationByCode, portal.order, sample.code],
+    [portal.pool, portal.order, sample.code, session?.userId],
   )
 
   const goNext = useCallback(
@@ -308,7 +381,7 @@ function AnnotateSample({ sample }: { sample: ManifestSample }) {
   useEffect(() => {
     const t = window.setTimeout(() => {
       sample.images.forEach((im) => prefetch(imageUrl(im.full)))
-      const next = nextFree(portal.order, portal.annotationByCode, sample.code)
+      const next = nextFree(portal.order, portal.pool, session?.userId ?? '', sample.code)
       const ns = next ? portal.sampleByCode.get(next) : undefined
       ns?.images.forEach((im) => {
         prefetch(imageUrl(im.preview))
@@ -340,6 +413,15 @@ function AnnotateSample({ sample }: { sample: ManifestSample }) {
       <aside aria-label="Answers" className="flex min-h-0 flex-1 flex-col border-line bg-canvas lg:w-[460px] lg:flex-none lg:border-l xl:w-[500px]">
         {/* relative: keeps absolutely positioned descendants (screen-reader text) inside this scroller */}
         <div className="scroll-quiet relative flex-1 overflow-y-auto px-4 pb-6 pt-4 sm:px-5">
+          {adminCorrecting && existing && (
+            <div className="mb-4 flex items-start gap-2.5 rounded-[var(--radius-control)] border border-warn-line bg-warn-soft px-3.5 py-2.5 text-[13px] text-[#5f3f08]">
+              <ShieldCheck size={16} className="mt-0.5" aria-hidden />
+              <p>
+                You’re correcting <span className="font-semibold">{existing.annotatorName}</span>’s sample as an admin. It stays theirs; your changes are
+                recorded in its history.
+              </p>
+            </div>
+          )}
           {readOnly && existing && (
             <div className="mb-4 flex items-start gap-2.5 rounded-[var(--radius-control)] border border-accent-line bg-accent-soft px-3.5 py-2.5 text-[13px] text-[#1d3a78]">
               <Eye size={16} className="mt-0.5" aria-hidden />
@@ -361,6 +443,7 @@ function AnnotateSample({ sample }: { sample: ManifestSample }) {
             readOnly={readOnly}
             onShowShortcuts={() => setShortcutsOpen(true)}
           />
+          {isAdmin && existing?.status === 'submitted' && <SampleHistory code={sample.code} refreshKey={existing.updatedAt} />}
         </div>
 
         <footer className="sticky bottom-0 z-10 flex items-center gap-2 border-t border-line bg-surface/95 px-3 py-2.5 backdrop-blur sm:px-4">

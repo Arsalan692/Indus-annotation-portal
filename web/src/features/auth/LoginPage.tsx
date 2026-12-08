@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { motion } from 'motion/react'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, MailCheck } from 'lucide-react'
 import { APP, LOCAL_MODE } from '../../config/app'
 import { BrandMark } from '../../components/brand/BrandMark'
 import { Button } from '../../components/ui/Button'
@@ -10,8 +10,10 @@ import { Segmented } from '../../components/ui/Segmented'
 import { Banner } from '../../components/ui/Banner'
 import { FullPageSpinner } from '../../components/ui/Spinner'
 import { easeOut } from '../../lib/motion'
+import { shortName } from '../../lib/greeting'
 import { useSession } from '../../app/session'
 import type { Role } from '../../store/types'
+import { auth } from '../../store'
 import { SpecimenShowcase } from './SpecimenShowcase'
 
 /** Staggered entrance. */
@@ -23,7 +25,8 @@ const rise = (i: number) => ({
 
 const STEPS = ['Tick patterns and intensity', 'Original image quality', 'Saved as you go']
 
-export function LoginPage() {
+/** Sign in, or (shared database only) create an account that waits for an admin's approval. */
+export function LoginPage({ mode = 'signin' }: { mode?: 'signin' | 'signup' }) {
   const { status, session, signIn } = useSession()
   const navigate = useNavigate()
   const location = useLocation()
@@ -31,6 +34,11 @@ export function LoginPage() {
 
   const [name, setName] = useState('')
   const [role, setRole] = useState<Role>('annotator')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [password2, setPassword2] = useState('')
+  const [signedUp, setSignedUp] = useState(false)
+  const signingUp = mode === 'signup' && !LOCAL_MODE && !!auth.signUp
   const [error, setError] = useState<string | undefined>()
   const [busy, setBusy] = useState(false)
   // Focus the name box straight away only on wide screens; on phones it would scroll past the
@@ -43,9 +51,21 @@ export function LoginPage() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setError(undefined)
+    if (signingUp) {
+      if (password !== password2) return setError('The two passwords don’t match.')
+      setBusy(true)
+      try {
+        await auth.signUp!({ name, email, password })
+        setSignedUp(true)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Could not create the account.')
+      }
+      setBusy(false)
+      return
+    }
     setBusy(true)
     try {
-      await signIn({ kind: 'local', name, role })
+      await signIn(LOCAL_MODE ? { kind: 'local', name, role } : { kind: 'password', email, password })
       navigate(from, { replace: true })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not sign in.')
@@ -104,11 +124,78 @@ export function LoginPage() {
           aria-labelledby="signin-title"
         >
           <h2 id="signin-title" className="font-display text-[30px] leading-tight tracking-[-.02em] text-ink">
-            Sign in
+            {signingUp ? (signedUp ? 'Account created' : 'Create an account') : 'Sign in'}
           </h2>
-          <p className="mt-1 text-sm text-muted">Use the name the team knows you by.</p>
+          <p className="mt-1 text-sm text-muted">
+            {LOCAL_MODE
+              ? 'Use the name the team knows you by.'
+              : signingUp
+                ? 'For Indus doctors and laboratory staff. An admin approves each new account.'
+                : 'Use your email and password.'}
+          </p>
 
-          {LOCAL_MODE ? (
+          {signingUp ? (
+            signedUp ? (
+              <div className="mt-6 flex flex-col items-start gap-4">
+                <span className="flex size-11 items-center justify-center rounded-full bg-accent-soft text-accent-strong">
+                  <MailCheck size={20} aria-hidden />
+                </span>
+                <p className="text-sm leading-relaxed text-ink-soft">
+                  Thank you, {shortName(name)}. Your account is waiting for an admin to approve it. Once it’s approved you can sign in
+                  with <span className="font-medium text-ink">{email.trim()}</span>.
+                </p>
+                <Link to="/login" className="text-sm font-medium text-accent-strong hover:underline">
+                  Back to sign in
+                </Link>
+              </div>
+            ) : (
+              <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-4" noValidate>
+                <TextField
+                  label="Your name"
+                  autoComplete="name"
+                  placeholder="Dr. Sabiha Anis"
+                  hint="As colleagues know you; it’s shown beside your samples."
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  autoFocus={wide}
+                />
+                <TextField
+                  label="Email"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+                <TextField
+                  label="Password"
+                  type="password"
+                  autoComplete="new-password"
+                  hint="At least 8 characters."
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+                <TextField
+                  label="Repeat password"
+                  type="password"
+                  autoComplete="new-password"
+                  value={password2}
+                  onChange={(e) => setPassword2(e.target.value)}
+                  error={error}
+                />
+                <Button type="submit" variant="primary" size="lg" block loading={busy} iconRight={<ArrowRight size={18} />}>
+                  Create account
+                </Button>
+                <p className="text-center text-[13px] text-muted">
+                  Already have an account?{' '}
+                  <Link to="/login" className="font-medium text-accent-strong hover:underline">
+                    Sign in
+                  </Link>
+                </p>
+              </form>
+            )
+          ) : LOCAL_MODE ? (
             <>
               <Banner tone="warn" className="mt-5" title="Test mode">
                 No password yet. Answers are kept only in this browser. Real accounts arrive before the portal goes live.
@@ -144,9 +231,38 @@ export function LoginPage() {
               </form>
             </>
           ) : (
-            <Banner tone="info" className="mt-5">
-              Account sign-in is set up in Phase 5.
-            </Banner>
+            <form onSubmit={onSubmit} className="mt-6 flex flex-col gap-5" noValidate>
+              <TextField
+                label="Email"
+                type="email"
+                inputMode="email"
+                autoComplete="username"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoFocus={wide}
+              />
+              <TextField
+                label="Password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                error={error}
+              />
+              <Button type="submit" variant="primary" size="lg" block loading={busy} iconRight={<ArrowRight size={18} />}>
+                Sign in
+              </Button>
+              {auth.signUp && (
+                <p className="text-center text-[13px] text-muted">
+                  New here?{' '}
+                  <Link to="/signup" className="font-medium text-accent-strong hover:underline">
+                    Create an account
+                  </Link>
+                </p>
+              )}
+              <p className="text-center text-xs leading-relaxed text-faint">Forgot your password? Ask Arsalan or Dr. Shahzad to reset it.</p>
+            </form>
           )}
         </motion.section>
       </main>

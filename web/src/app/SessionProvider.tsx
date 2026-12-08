@@ -8,13 +8,19 @@ export function SessionProvider({ auth, children }: { auth: AuthStore; children:
 
   useEffect(() => {
     let alive = true
-    auth.getSession().then((s) => {
-      if (!alive) return
-      setSession(s)
-      setStatus('ready')
-    })
+    auth
+      .getSession()
+      .catch(() => null)
+      .then((s) => {
+        if (!alive) return
+        setSession(s)
+        setStatus('ready')
+      })
+    // Signed out elsewhere, or the session expired: return to the sign-in page.
+    const unsubscribe = auth.subscribe?.(() => setSession(null))
     return () => {
       alive = false
+      unsubscribe?.()
     }
   }, [auth])
 

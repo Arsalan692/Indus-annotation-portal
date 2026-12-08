@@ -19,6 +19,7 @@ export function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/signup" element={<LoginPage mode="signup" />} />
       <Route
         element={
           <RequireSession>

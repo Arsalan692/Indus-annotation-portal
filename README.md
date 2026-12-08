@@ -36,7 +36,9 @@ npm.cmd install
 npm.cmd run dev      # http://127.0.0.1:5180
 ```
 
-- Without Supabase settings the portal runs in **test mode** (sign in with a name; answers stay in this browser).
+- With `web/.env.local` filled in (Supabase URL and publishable key) the portal uses real accounts and the shared database. Comment those two lines out for **test mode** (sign in with a name; answers stay in this browser).
+- Database changes live in `supabase/migrations/` (applied to the Supabase project in order).
+- New accounts: create the user in Supabase (Authentication → Users → Add user, auto-confirm), then an admin activates it and sets the display name and role (accounts start inactive).
 - The dev server serves the prepared images from `data/web` at `/images` (never the `private/` folder).
 - Checks: `npm.cmd run lint`, `npm.cmd test`, `npm.cmd run build`.
 - Component gallery (development only): http://127.0.0.1:5180/dev/ui

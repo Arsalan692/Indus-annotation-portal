@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { motion } from 'motion/react'
-import { ArrowRight, CheckCircle2, Keyboard, Shield } from 'lucide-react'
+import { ArrowRight, CheckCircle2, Keyboard, Shield, UserPlus } from 'lucide-react'
 import { Page, PageHeader } from '../../components/layout/Page'
 import { ButtonLink } from '../../components/ui/Button'
 import { Kbd } from '../../components/ui/Kbd'
@@ -11,6 +11,7 @@ import { continueTarget, mine, poolCounts } from '../../lib/pool'
 import { isSameDay } from '../../lib/time'
 import { easeOut } from '../../lib/motion'
 import { useLoadGate } from '../annotate/LoadState'
+import { useTeam } from '../admin/useTeam'
 import { ProgressCard } from './ProgressCard'
 import { MySamples } from './MySamples'
 
@@ -24,19 +25,21 @@ export function HomePage() {
   const { session } = useSession()
   const portal = usePortalData()
   const gate = useLoadGate()
+  const team = useTeam(session?.role === 'admin')
+  const waiting = team.members?.filter((m) => !m.active).length ?? 0
 
   const stats = useMemo(() => {
     if (!session) return null
-    const counts = poolCounts(portal.order, portal.annotationByCode, session.userId)
+    const counts = poolCounts(portal.order, portal.pool, session.userId)
     const my = mine(portal.annotationByCode, session.userId)
     const finished = my.filter((a) => a.status === 'submitted')
     const doneToday = finished.filter((a) => a.submittedAt && isSameDay(a.submittedAt)).length
     const timed = finished.filter((a) => a.secondsSpent > 0)
     const avgSeconds = timed.length ? timed.reduce((s, a) => s + a.secondsSpent, 0) / timed.length : null
-    const target = continueTarget(portal.order, portal.annotationByCode, session.userId)
-    const resumingDraft = !!target && portal.annotationByCode.get(target)?.annotatorId === session.userId
+    const target = continueTarget(portal.order, portal.pool, session.userId)
+    const resumingDraft = !!target && portal.pool.get(target)?.annotatorId === session.userId
     return { counts, my, doneToday, avgSeconds, target, resumingDraft }
-  }, [portal.order, portal.annotationByCode, session])
+  }, [portal.order, portal.pool, portal.annotationByCode, session])
 
   if (gate) return gate
   if (!session || !stats) return null
@@ -70,6 +73,23 @@ export function HomePage() {
           )
         }
       />
+
+      {waiting > 0 && (
+        <motion.div {...appear(0)} className="mb-5">
+          <div className="flex flex-col gap-3 rounded-[16px] border border-warn-line bg-warn-soft px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="flex items-center gap-2.5 text-sm text-[#5f3f08]">
+              <UserPlus size={17} aria-hidden />
+              <span>
+                <span className="font-semibold">{waiting === 1 ? '1 new account is' : `${waiting} new accounts are`} waiting for approval.</span> They can’t
+                label until you approve them.
+              </span>
+            </p>
+            <ButtonLink to="/admin" size="sm">
+              Review
+            </ButtonLink>
+          </div>
+        </motion.div>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <motion.div {...appear(0)}>

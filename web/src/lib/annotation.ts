@@ -201,6 +201,38 @@ export function findingText(f: Finding): string {
   return `${label}${intensity}${note}`
 }
 
+/** What changed between two versions of an answer, in plain words (for the change history). */
+export function describeChanges(before: AnnotationData, after: AnnotationData): string[] {
+  const lines: string[] = []
+  for (const { id, label } of COMPARTMENTS) {
+    const b = compartmentText(before[id])
+    const a = compartmentText(after[id])
+    if (b !== a) lines.push(`${label}: ${b} → ${a}`)
+  }
+  const keys = new Set([...Object.keys(before.imageQuality ?? {}), ...Object.keys(after.imageQuality ?? {})])
+  let i = 0
+  for (const k of keys) {
+    i++
+    const b = before.imageQuality?.[k] ?? 'good'
+    const a = after.imageQuality?.[k] ?? 'good'
+    if (b !== a) lines.push(`Image ${i} quality: ${QUALITY_LABEL[b] ?? b} → ${QUALITY_LABEL[a] ?? a}`)
+  }
+  if (before.confidence !== after.confidence) {
+    lines.push(`Confidence: ${CONFIDENCE_LABEL[before.confidence ?? ''] ?? '—'} → ${CONFIDENCE_LABEL[after.confidence ?? ''] ?? '—'}`)
+  }
+  if ((before.note ?? '').trim() !== (after.note ?? '').trim()) lines.push('Note changed')
+  return lines
+}
+
+const QUALITY_LABEL: Record<string, string> = {
+  good: 'Good',
+  blurry: 'Blurry',
+  exposure: 'Too bright / too dark',
+  few_cells: 'Too few cells',
+  unusable: 'Unusable',
+}
+const CONFIDENCE_LABEL: Record<string, string> = { confident: 'Confident', borderline: 'Borderline' }
+
 export function compartmentText(a: CompartmentAnswer): string {
   if (a.status === null) return '—'
   if (a.status === 'negative') return 'Negative'

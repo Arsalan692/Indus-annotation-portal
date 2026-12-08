@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   anaResult,
   compartmentText,
+  describeChanges,
   emptyData,
   setAllNegative,
   setStatus,
@@ -95,6 +96,21 @@ describe('toggleGroup', () => {
     expect(compartmentText(d.cytoplasmic)).toBe('Negative')
     d = setStatus(d, 'cytoplasmic', 'positive')
     expect(d.cytoplasmic.findings).toHaveLength(1)
+  })
+})
+
+describe('describeChanges', () => {
+  it('lists each changed part in plain words, and nothing when equal', () => {
+    const before = complete(setAllNegative(fresh()))
+    let after = toggleGroup(before, 'nuclear', 'n-speckled')
+    after = updateFinding(after, 'nuclear', 'n-speckled', { code: 'AC-4', intensity: '2+' })
+    after = { ...after, confidence: 'borderline', imageQuality: { ...after.imageQuality, b: 'blurry' } }
+    expect(describeChanges(before, after)).toEqual([
+      'Nuclear: Negative → Speckled (Fine, AC-4) 2+',
+      'Image 2 quality: Good → Blurry',
+      'Confidence: Confident → Borderline',
+    ])
+    expect(describeChanges(before, before)).toEqual([])
   })
 })
 

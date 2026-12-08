@@ -19,7 +19,7 @@ export function AnnotateIndexPage() {
   if (gate) return gate
   if (!session) return null
 
-  const target = continueTarget(portal.order, portal.annotationByCode, session.userId)
+  const target = continueTarget(portal.order, portal.pool, session.userId)
   if (target) return <Navigate to={`/annotate/${target}`} replace />
 
   return (
