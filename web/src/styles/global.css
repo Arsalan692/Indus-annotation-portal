@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+/* ANA / LAB theme, extended for the portal. */
+@theme {
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-display: 'Newsreader', Georgia, serif;
+
+  --color-canvas: #f7f7f2;
+  --color-surface: #ffffff;
+  --color-sunken: #f0f1ec;
+  --color-ink: #14213d;
+  --color-ink-soft: #3d4a60;
+  --color-muted: #657081;
+  --color-faint: #9aa4b2;
+  --color-line: #dce0df;
+  --color-line-strong: #c7cdd0;
+  --color-accent: #245dd8;
+  --color-accent-strong: #1b4bb4;
+  --color-accent-soft: #eaf0fb;
+  --color-accent-line: #c9d8f5;
+  --color-warn: #8a5a0b;
+  --color-warn-soft: #fbf3e2;
+  --color-warn-line: #ecd7aa;
+  --color-danger: #a3332a;
+  --color-danger-soft: #fbeceb;
+  --color-viewer: #0d1015;
+  --color-viewer-2: #161a21;
+
+  --radius-control: 8px;
+  --radius-card: 12px;
+
+  --shadow-card: 0 1px 2px rgb(20 33 61 / .05), 0 1px 1px rgb(20 33 61 / .03);
+  --shadow-pop: 0 10px 30px rgb(20 33 61 / .14), 0 2px 6px rgb(20 33 61 / .08);
+
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+}
+
+:root {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: var(--color-canvas);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  --header-h: 60px;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body { margin: 0; min-width: 320px; }
+button { font: inherit; cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 4px; }
+::selection { background: #dfe9fb; }
+h1, h2, h3, h4, p { margin: 0; }
+svg { flex-shrink: 0; }
+
+/* Motion: short and calm; switched off when the system asks for reduced motion. */
+@keyframes fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slide-in-right { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+
+.page-enter { animation: fade-up .28s var(--ease-out) both; }
+.overlay-enter { animation: fade-in .18s ease-out both; }
+.sheet-enter { animation: slide-in-right .24s var(--ease-out) both; }
+.pop-enter { animation: toast-in .18s var(--ease-out) both; }
+.toast-enter { animation: toast-in .22s var(--ease-out) both; }
+.spinner { animation: spin .8s linear infinite; }
+.skeleton {
+  background: linear-gradient(90deg, #eceee8 25%, #f5f6f2 50%, #eceee8 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* Thin, quiet scrollbars for inner panels. */
+.scroll-quiet { scrollbar-width: thin; scrollbar-color: #c9ced2 transparent; }
+.scroll-quiet::-webkit-scrollbar { width: 8px; height: 8px; }
+.scroll-quiet::-webkit-scrollbar-thumb { background: #c9ced2; border-radius: 8px; }
+.scroll-quiet::-webkit-scrollbar-track { background: transparent; }

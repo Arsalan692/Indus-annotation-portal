@@ -1,0 +1,29 @@
+# Dataset images and anything derived from them never go in git
+data/
+*.mp4
+*.wav
+
+# Meeting material (private: recordings, transcripts, slides)
+meetings/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Node / build
+node_modules/
+dist/
+*.tsbuildinfo
+.vite/
+
+# Python
+__pycache__/
+*.pyc
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
