@@ -5,7 +5,7 @@ export type ButtonSize = 'sm' | 'md' | 'lg'
 
 const BASE =
   'inline-flex items-center justify-center whitespace-nowrap rounded-[var(--radius-control)] border font-medium ' +
-  'transition-[background-color,border-color,color,box-shadow,transform] duration-150 active:translate-y-px'
+  'transition-[background-color,border-color,color,box-shadow,transform] duration-200 active:scale-[.97] disabled:active:scale-100'
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:

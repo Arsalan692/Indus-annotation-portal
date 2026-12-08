@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { motion } from 'motion/react'
+import { glide } from '../lib/motion'
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import * as Sheet from '@radix-ui/react-dialog'
 import { ChevronDown, FlaskConical, Home, LogOut, Menu as MenuIcon, PenLine, Shield, X } from 'lucide-react'
@@ -79,13 +81,14 @@ export function Shell() {
                   <>
                     <Icon size={16} aria-hidden />
                     {label}
-                    <span
-                      className={cn(
-                        'absolute inset-x-3 -bottom-[13px] h-[2px] rounded-full bg-accent transition-opacity duration-200',
-                        isActive ? 'opacity-100' : 'opacity-0',
-                      )}
-                      aria-hidden
-                    />
+                    {isActive && (
+                      <motion.span
+                        layoutId="nav-underline"
+                        transition={glide}
+                        className="absolute inset-x-3 -bottom-[13px] h-[2px] rounded-full bg-accent"
+                        aria-hidden
+                      />
+                    )}
                   </>
                 )}
               </NavLink>
@@ -120,7 +123,7 @@ export function Shell() {
                 <Menu.Content
                   align="end"
                   sideOffset={8}
-                  className="pop-enter z-50 min-w-56 rounded-[var(--radius-card)] border border-line bg-surface p-1.5 shadow-pop"
+                  className="menu-enter z-50 min-w-56 rounded-[var(--radius-card)] border border-line bg-surface p-1.5 shadow-pop"
                 >
                   <div className="px-3 py-2">
                     <p className="text-sm font-medium text-ink">{session.name}</p>

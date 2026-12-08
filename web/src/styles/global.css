@@ -65,7 +65,21 @@ svg { flex-shrink: 0; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
 
-.page-enter { animation: fade-up .28s var(--ease-out) both; }
+@keyframes menu-in { from { opacity: 0; transform: scale(.96) translateY(-4px); } to { opacity: 1; transform: none; } }
+/* Tailwind v4 centres with the separate `translate` property, so this only scales and lifts. */
+@keyframes dialog-in { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+
+/* Sign-in specimen tiles: a slow, gentle float. */
+@keyframes specimen-float { from { transform: translateY(-5px); } to { transform: translateY(6px); } }
+.specimen-float { position: relative; animation: specimen-float 6.5s ease-in-out infinite alternate; }
+
+.page-enter { animation: fade-up .32s var(--ease-out) both; }
+/* Menus grow out of the button that opened them (Radix provides the origin). */
+.menu-enter {
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin);
+  animation: menu-in .18s var(--ease-out) both;
+}
+.dialog-enter { animation: dialog-in .22s var(--ease-out) both; }
 .overlay-enter { animation: fade-in .18s ease-out both; }
 .sheet-enter { animation: slide-in-right .24s var(--ease-out) both; }
 .pop-enter { animation: toast-in .18s var(--ease-out) both; }

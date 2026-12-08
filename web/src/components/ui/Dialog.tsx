@@ -18,7 +18,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
     <RD.Root open={open} onOpenChange={onOpenChange}>
       <RD.Portal>
         <RD.Overlay className="overlay-enter fixed inset-0 z-50 bg-ink/35 backdrop-blur-[2px]" />
-        <RD.Content className="pop-enter fixed left-1/2 top-1/2 z-50 w-[min(92vw,460px)] -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-card)] border border-line bg-surface p-6 shadow-pop focus:outline-none">
+        <RD.Content className="dialog-enter fixed left-1/2 top-1/2 z-50 w-[min(92vw,460px)] -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-card)] border border-line bg-surface p-6 shadow-pop focus:outline-none">
           <div className="flex items-start justify-between gap-4">
             <RD.Title className="font-display text-[22px] leading-tight tracking-[-.01em] text-ink">{title}</RD.Title>
             <RD.Close asChild>

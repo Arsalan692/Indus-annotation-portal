@@ -1,12 +1,12 @@
 import { ArrowRight, ClipboardList, Users } from 'lucide-react'
 import { Page, PageHeader } from '../../components/layout/Page'
-import { PhaseNote } from '../../components/layout/PhaseNote'
 import { Card } from '../../components/ui/Card'
 import { ButtonLink } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { useSession } from '../../app/session'
 import { greeting, shortName } from '../../lib/greeting'
 
+// Phase 4 rebuilds this page with live team progress and the sample lists.
 export function HomePage() {
   const { session } = useSession()
   if (!session) return null
@@ -30,8 +30,10 @@ export function HomePage() {
       />
 
       <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
-        <Card title="Team progress" description="Samples labelled by the whole team, and by you.">
-          <PhaseNote phase="Phase 4">Progress numbers appear here once answers are being saved.</PhaseNote>
+        <Card title="My samples" description="Drafts, borderline and finished samples you labelled." padded={false}>
+          <EmptyState icon={<ClipboardList size={20} />} title="Your list will appear here">
+            Samples you open and save are listed here so you can return to them.
+          </EmptyState>
         </Card>
 
         <Card title="How it works">
@@ -49,12 +51,6 @@ export function HomePage() {
               </li>
             ))}
           </ol>
-        </Card>
-
-        <Card title="My samples" description="Drafts, borderline and finished samples you labelled." className="lg:col-span-2" padded={false}>
-          <EmptyState icon={<ClipboardList size={20} />} title="Nothing here yet">
-            Your list fills in as you label samples (Phase 4).
-          </EmptyState>
         </Card>
 
         {session.role === 'admin' && (

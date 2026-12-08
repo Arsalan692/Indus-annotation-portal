@@ -1,5 +1,7 @@
-import { useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { motion } from 'motion/react'
 import { cn } from '../../lib/cn'
+import { glide } from '../../lib/motion'
 
 export interface SegmentOption<T extends string> {
   value: T
@@ -21,11 +23,12 @@ interface SegmentedProps<T extends string> {
 }
 
 /**
- * A single-choice group (radio semantics). Arrow keys move and select, like native radios.
- * Nothing is selected until the user chooses (value null), so answers are never pre-filled.
+ * A single-choice group (radio semantics) whose highlight glides to the chosen option.
+ * Arrow keys move and select, like native radios. Nothing is selected until the user chooses.
  */
 export function Segmented<T extends string>({ label, options, value, onChange, size = 'md', block, className }: SegmentedProps<T>) {
   const refs = useRef<Array<HTMLButtonElement | null>>([])
+  const thumbId = useId()
   const enabled = options.filter((o) => !o.disabled)
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
@@ -39,14 +42,19 @@ export function Segmented<T extends string>({ label, options, value, onChange, s
     refs.current[options.indexOf(next)]?.focus()
   }
 
-  const focusIndex = Math.max(0, options.findIndex((o) => o.value === value && !o.disabled))
+  const selectedIndex = options.findIndex((o) => o.value === value && !o.disabled)
+  const focusIndex = selectedIndex >= 0 ? selectedIndex : options.findIndex((o) => !o.disabled)
 
   return (
     <div
       role="radiogroup"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className={cn('inline-flex rounded-[var(--radius-control)] border border-line-strong bg-sunken p-[3px] gap-[3px]', block && 'flex w-full', className)}
+      className={cn(
+        'inline-flex gap-[3px] rounded-[var(--radius-control)] border border-line-strong bg-sunken p-[3px]',
+        block && 'flex w-full',
+        className,
+      )}
     >
       {options.map((o, i) => {
         const selected = o.value === value
@@ -60,21 +68,34 @@ export function Segmented<T extends string>({ label, options, value, onChange, s
             role="radio"
             aria-checked={selected}
             disabled={o.disabled}
-            tabIndex={i === (value === null ? options.findIndex((x) => !x.disabled) : focusIndex) ? 0 : -1}
+            tabIndex={i === focusIndex ? 0 : -1}
             onClick={() => onChange(o.value)}
             className={cn(
-              'flex flex-col items-center justify-center rounded-[6px] px-3 font-medium leading-tight',
-              'transition-[background-color,color,box-shadow] duration-150',
+              'relative flex flex-col items-center justify-center rounded-[6px] px-3 font-medium leading-tight',
+              'transition-colors duration-200',
               size === 'md' ? 'min-h-9 text-[13px]' : 'min-h-11 text-sm',
               block && 'flex-1',
-              selected
-                ? 'bg-surface text-ink shadow-[0_1px_2px_rgb(20_33_61/.12),inset_0_0_0_1.5px_var(--color-ink)]'
-                : 'text-ink-soft hover:bg-surface/70 hover:text-ink',
-              o.disabled && 'opacity-45 hover:bg-transparent',
+              selected ? 'text-ink' : 'text-ink-soft hover:text-ink',
+              o.disabled && 'opacity-45',
             )}
           >
-            <span>{o.label}</span>
-            {o.hint && <span className={cn('text-[11px] font-normal', selected ? 'text-ink-soft' : 'text-muted')}>{o.hint}</span>}
+            {selected && (
+              <motion.span
+                layoutId={thumbId}
+                transition={glide}
+                className="absolute inset-0 rounded-[6px] bg-surface shadow-[0_1px_2px_rgb(20_33_61/.14),0_0_0_1.5px_var(--color-ink)]"
+                aria-hidden
+              />
+            )}
+            <span className="relative">{o.label}</span>
+            {o.hint && (
+              <>
+                <span className="sr-only">, </span>
+                <span className={cn('relative text-[11px] font-normal transition-colors duration-200', selected ? 'text-ink-soft' : 'text-muted')}>
+                  {o.hint}
+                </span>
+              </>
+            )}
           </button>
         )
       })}

@@ -164,6 +164,31 @@ The catalogue lives in one config file, so Indus can add or rename options witho
 
 **Accessibility**: full keyboard use, visible focus, good contrast, never colour alone (positive/negative use words and shapes, not green/red, as in ANA / LAB).
 
+### 6.1 Design and motion pass (Phase 3b, requested 8 Dec)
+
+Goal: the portal should feel crafted, calm and alive, not like a generic template. Motion explains what changed; it never slows the doctor down.
+
+**Crafted look**
+- Editorial typography: Newsreader for sample codes, headings and numbers; tabular figures for counts and zoom.
+- A distinctive, light sign-in page: text on the plain canvas; three floating fluorescence specimen tiles with label chips (generated illustrations, labelled as such) over a faint cobalt etching, drifting gently and leaning towards the mouse. Dark-panel and cell-field versions were tried on 8 Dec and rejected (legibility, too dark). Image sources: `web/assets-source/art/`.
+- Fewer boxes: section dividers and spacing instead of a card around everything; one accent colour used sparingly.
+- No "Phase N" notes visible to doctors on the main screens; unbuilt parts are hidden or shown as tidy empty states.
+
+**Motion (using the `motion` library, as in ANA / LAB)**
+- Sliding selection: the highlight glides between Negative / Positive, intensity, confidence, the active nav link and the active thumbnail.
+- Intensity as a slider: a stepped track 1+ → 2+ → 3+/4+ whose fill grows and brightens as intensity rises (blue, not green, so it never reads as "good").
+- Patterns: ticking a pattern expands its detail row smoothly; removing collapses it.
+- Sample to sample: a quick fade (Arsalan chose sliding selections only: no sliding between samples, no image carousel, no landing-page slider).
+- Save button: "Saving…" turns into a tick, then moves on.
+- Page changes: short shared fade-and-rise; dialogs and menus scale in from where they were opened.
+- Viewer: button and keyboard zooms ease smoothly; wheel and pinch stay instant.
+- Home (Phase 4): progress numbers count up, the progress bar fills.
+
+**Rules**
+- Transform and opacity only, 150–350 ms, spring easing; 60 fps on a normal laptop.
+- Never animate the microscopy image's brightness or colour.
+- The system's "reduce motion" setting turns movement off (fades only).
+
 **Keyboard shortcuts** (shown in a help popover): ← / → switch image, `F` fit, `1` 1:1 view, `N` all negative, `Ctrl+Enter` Save & next.
 
 ## 7. Phases
@@ -186,7 +211,9 @@ Each phase ends with a check we agree on before moving on.
 - Phase 0 — **done**: folders as in §4, meeting files in `meetings/2026-12-08 Indus annotation meeting/`, README and CLAUDE.md added; git tracks only docs, scripts and notes.
 - Phase 1 — **done**: 998 samples / 2,079 images; 1,073 converted to lossless WebP (all passed the pixel check), 1,006 JPG/PNG copied untouched; full set 5.26 GB, previews 256 MB, thumbnails 14 MB; manifest contains no AIDA numbers, file names or labels.
 - Phase 2 — **done**: React 19 + TypeScript + Vite + Tailwind v4 app in `web/` with the ANA / LAB theme; shared components (button, single-choice and multi-choice controls, card, badge, banner, progress bar, fields, dialog, toast, empty state, loading states); top-bar shell with phone menu; sign-in page and local test mode; routes for Home, Annotate, Admin (admins only) and a dev-only component gallery at `/dev/ui`; honest "Phase N" placeholders. Type-check, lint, 5 unit tests and production build pass; checked in the browser at 1280×800, 1024×768, 768×1024 and 375×812 with no sideways overflow.
-- Phases 3–8 — not started.
+- Phase 3 — **done**: annotation screen at `/annotate/:code` with the ICAP catalogue (`web/src/config/patterns.ts`); image viewer (instant preview then full-quality original, fit, wheel/pinch zoom around the pointer, drag to pan, 1:1 pixels, thumbnails, quality flags, no filters); image quality per image; nuclear / cytoplasmic / mitotic with patterns, optional finer AC code and intensity; "All negative"; computed ANA result; confidence; optional note; check for missing answers with messages and scroll to the first problem; autosave of drafts (saves queued in order; a submitted sample is never turned back into a draft); Save & next / Skip / Back; shared-pool "Continue" (your own drafts first, then the next sample nobody has started); colleagues' samples are view-only; shortcuts (← → F 1 + − N Ctrl+Enter ?); next sample prefetched. 23 unit tests, lint and build pass. Tested in the browser with real AIDA images at phone and narrow widths, and by measurement at 1024 px; found and fixed one save race (submitted answer overwritten by a draft). Not yet walked through with Tab-key-only navigation.
+- Phase 3b — **done** (design and motion pass, §6.1): `motion` library; selection highlight glides in every single-choice control, the finer-pattern pills, the header nav and the image thumbnails; intensity is a stepped slider (click, drag or arrow keys; fill and glow grow with the step); pattern rows and messages expand and collapse smoothly; ticks pop in; buttons press in; menus grow from their button; dialog lifts in; button/key zooms ease while drag/wheel/pinch stay instant; Save & next shows a tick before moving on; new light sign-in page with floating specimen tiles, label chips, a faint etching, mouse parallax and staggered entrance (fits a 1366×768 laptop without scrolling); "Phase N" notes removed from Home. Reduced-motion setting respected. Fixed in testing: hidden screen-reader text stretched the annotation page on narrow screens.
+- Phases 4–8 — not started.
 
 Phases 2–4 need no accounts. Phases 5–6 need the Supabase account and the storage decision; phase 8 needs Vercel.
 
