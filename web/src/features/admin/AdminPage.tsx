@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, Download, ShieldCheck, UserMinus, UserPlus, Users } from 'lucide-react'
+import { Check, ShieldCheck, UserMinus, UserPlus, Users } from 'lucide-react'
 import { Page, PageHeader } from '../../components/layout/Page'
 import { Badge } from '../../components/ui/Badge'
 import { Banner } from '../../components/ui/Banner'
@@ -10,11 +10,16 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { Skeleton } from '../../components/ui/Spinner'
 import { useToast } from '../../components/ui/toastContext'
 import { useSession } from '../../app/session'
+import { usePortalData } from '../../app/portalData'
+import { useLoadGate } from '../annotate/LoadState'
+import { teamProgress } from '../../lib/teamProgress'
 import { easeOut } from '../../lib/motion'
 import { relativeTime } from '../../lib/time'
 import { teamStore } from '../../store'
 import type { TeamMember } from '../../store/types'
 import { useTeam } from './useTeam'
+import { AnnotatorProgress } from './AnnotatorProgress'
+import { ExportMenu } from './ExportMenu'
 
 const row = {
   layout: 'position' as const,
@@ -25,7 +30,13 @@ const row = {
 }
 
 export function AdminPage() {
+  const gate = useLoadGate()
+  return gate ?? <AdminContent />
+}
+
+function AdminContent() {
   const { session } = useSession()
+  const portal = usePortalData()
   const toast = useToast()
   const { available, members, error, reload } = useTeam(true)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -33,6 +44,11 @@ export function AdminPage() {
 
   const pending = members?.filter((m) => !m.active) ?? []
   const team = members?.filter((m) => m.active) ?? []
+  const answers = useMemo(() => [...portal.annotationByCode.values()], [portal.annotationByCode])
+  const progress = useMemo(
+    () => teamProgress(answers, (members ?? []).filter((m) => m.active).map((m) => ({ id: m.id, name: m.name }))),
+    [answers, members],
+  )
 
   async function setAccess(m: TeamMember, active: boolean) {
     if (!teamStore) return
@@ -53,13 +69,11 @@ export function AdminPage() {
       <PageHeader
         eyebrow="Admin"
         title="Team and data"
-        description="Approve new accounts and manage who can label. Progress per annotator and the data export come next."
-        actions={
-          <Button icon={<Download size={16} />} disabled title="The export arrives in Phase 7">
-            Download CSV
-          </Button>
-        }
+        description="Progress per annotator, the data download, and who can label."
+        actions={portal.manifest && <ExportMenu manifest={portal.manifest} answers={answers} />}
       />
+
+      <AnnotatorProgress rows={progress} total={portal.order.length} meId={session?.userId} />
 
       {!available ? (
         <Banner tone="info" title="Test mode">

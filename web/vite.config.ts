@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { checkDriveIds, describeDriveReport, driveReportOk } from './src/lib/driveCheck'
+import { checkDriveIds, describeDriveReport, driveReportOk } from './src/lib/driveCheck.ts'
 
 
 const here = path.dirname(fileURLToPath(import.meta.url))
