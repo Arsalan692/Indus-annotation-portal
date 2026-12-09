@@ -32,10 +32,10 @@ interface Props {
   onShowShortcuts: () => void
 }
 
-function SectionTitle({ n, children }: { n: number; children: string }) {
+function SectionTitle({ n, children, inRow }: { n: number; children: string; inRow?: boolean }) {
   return (
-    <h2 className="mb-2.5 flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[.12em] text-ink-soft">
-      <span className="flex size-5 items-center justify-center rounded-full bg-ink text-[11px] text-white">{n}</span>
+    <h2 className={cn('flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[.12em] text-ink-soft', !inRow && 'mb-3')}>
+      <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-ink text-[11px] tracking-normal text-white">{n}</span>
       {children}
     </h2>
   )
@@ -103,8 +103,10 @@ export function AnswerPanel({
 
       {/* 2. Findings */}
       <div>
-        <div className="mb-2.5 flex items-center justify-between gap-2">
-          <SectionTitle n={2}>Findings</SectionTitle>
+        <div className="mb-3 flex min-h-8 items-center justify-between gap-2">
+          <SectionTitle n={2} inRow>
+            Findings
+          </SectionTitle>
           {!readOnly && !unusable && (
             <Button
               size="sm"
@@ -112,7 +114,7 @@ export function AnswerPanel({
               icon={<Ban size={14} />}
               onClick={() => onChange(setAllNegative(data))}
               title="Set nuclear, cytoplasmic and mitotic to Negative (N)"
-              className="-mt-2.5"
+              className="-mr-2"
             >
               All negative
             </Button>

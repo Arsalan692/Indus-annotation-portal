@@ -18,7 +18,7 @@ import {
   type Annotation,
   type AnnotationData,
 } from '../../lib/annotation'
-import { imageUrl, type ManifestSample } from '../../lib/manifest'
+import { imageSrc, type ManifestSample } from '../../lib/manifest'
 import { entryFromAnnotation, nextFree, takenBy } from '../../lib/pool'
 import { prefetch } from '../../lib/prefetch'
 import { cn } from '../../lib/cn'
@@ -380,14 +380,14 @@ function AnnotateSample({ sample }: { sample: ManifestSample }) {
   // ---------- warm the cache: rest of this sample, then the likely next sample ----------
   useEffect(() => {
     const t = window.setTimeout(() => {
-      sample.images.forEach((im) => prefetch(imageUrl(im.full)))
+      sample.images.forEach((im) => prefetch(imageSrc(im, 'full')))
       const next = nextFree(portal.order, portal.pool, session?.userId ?? '', sample.code)
       const ns = next ? portal.sampleByCode.get(next) : undefined
       ns?.images.forEach((im) => {
-        prefetch(imageUrl(im.preview))
-        prefetch(imageUrl(im.thumb))
+        prefetch(imageSrc(im, 'preview'))
+        prefetch(imageSrc(im, 'thumb'))
       })
-      ns?.images.forEach((im) => prefetch(imageUrl(im.full)))
+      ns?.images.forEach((im) => prefetch(imageSrc(im, 'full')))
     }, 1200)
     return () => window.clearTimeout(t)
     // Only per sample; answers changing shouldn't restart prefetching.

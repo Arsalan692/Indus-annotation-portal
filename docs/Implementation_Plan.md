@@ -1,6 +1,6 @@
 # ANA Annotation Portal — Implementation Plan
 
-Status: **draft for discussion** · Last updated: 8 Dec 2026
+Status: **draft for discussion** · Last updated: 9 Dec 2026
 
 ## 1. What we are building
 
@@ -84,7 +84,7 @@ Annotation-Portal-For-Indus/
 │       └── slides/  frames of Sidra's slides
 ├── scripts/
 │   ├── prepare_images.py      AIDA → lossless web copies + manifest (Phase 1)
-│   ├── upload_images.py       manifest + images → storage (Phase 6)
+│   ├── drive_index.py         Drive folder → file ids in the manifest, checksum check (Phase 6)
 │   └── join_export.py         CSV export + key map → analysis table (Phase 7)
 ├── supabase/
 │   └── migrations/            database tables and security rules (Phase 5)
@@ -210,7 +210,7 @@ Each phase ends with a check we agree on before moving on.
 | 7 | **Admin and export** | Admin page: progress per annotator, CSV/JSON download, add/remove annotators; `join_export.py` | Exported CSV opens in Excel and matches what was ticked |
 | 8 | **Testing, deploy and pilot** | Browser tests at three screen sizes; slow-network test; deploy on Vercel; guides for doctors and admin; **pilot: Sidra labels ~20 samples**, we fix what she reports | Pilot feedback addressed; live link shared with Dr. Shahzad |
 
-**Status (8 Dec 2026)**
+**Status (9 Dec 2026)**
 - Phase 0 — **done**: folders as in §4, meeting files in `meetings/2026-12-08 Indus annotation meeting/`, README and CLAUDE.md added; git tracks only docs, scripts and notes.
 - Phase 1 — **done**: 998 samples / 2,079 images; 1,073 converted to lossless WebP (all passed the pixel check), 1,006 JPG/PNG copied untouched; full set 5.26 GB, previews 256 MB, thumbnails 14 MB; manifest contains no AIDA numbers, file names or labels.
 - Phase 2 — **done**: React 19 + TypeScript + Vite + Tailwind v4 app in `web/` with the ANA / LAB theme; shared components (button, single-choice and multi-choice controls, card, badge, banner, progress bar, fields, dialog, toast, empty state, loading states); top-bar shell with phone menu; sign-in page and local test mode; routes for Home, Annotate, Admin (admins only) and a dev-only component gallery at `/dev/ui`; honest "Phase N" placeholders. Type-check, lint, 5 unit tests and production build pass; checked in the browser at 1280×800, 1024×768, 768×1024 and 375×812 with no sideways overflow.
@@ -221,7 +221,8 @@ Each phase ends with a check we agree on before moving on.
 - Phase 5 — **built; waiting for the first real accounts** to test sign-in end to end. Supabase project `indus-annotation-portal` (Mumbai). Migrations in `supabase/migrations/`: profiles (role, inactive until an admin activates), annotations (one per sample), reservations (30 min, renewed while open), annotation_history (written by a trigger on every edit after submission), guard triggers (ownership never changes, submitted stays submitted), `pool_state` / `reserve_sample` / `release_sample` functions, role checks in a private schema, explicit grants (nothing for anonymous visitors). 19 security scenarios tested inside the database with temporary users (all pass, cleaned up). App: email + password sign-in, Supabase store, pool with reservations, view-only page for samples others have, admin corrections with a banner, change-history panel for admins, refresh of team progress every 30 s. Test mode still works when the two lines in `web/.env.local` are commented out. 33 unit tests, lint and build pass.
 - Phase 5 addition (8 Dec): **self sign-up with admin approval** (agreed with Arsalan): `/signup` page (name, email, password); new accounts are inactive annotators until an admin approves them; a sign-up can never make itself admin; admin page lists people waiting (Approve) and the team (Remove access, not for admins or yourself); Home shows admins how many are waiting. Database functions `admin_list_users` / `admin_set_active` (admins only), 9 more scenarios tested in the database. Supabase setting to change: Authentication → Email → **Confirm email off** (sign-up stays on). Arsalan's account is the first admin (activated 8 Dec).
 - Phase 5 end-to-end test (8 Dec, in Arsalan's Chrome against the real database, accounts "Arsalan Ahmed" (admin) and "Tester"): admin page lists the team; admin correction of Tester's submitted sample keeps owner and status and is recorded in the history; opening a free sample reserves it for 30 min; a sample reserved by Tester is skipped by Save & next and shows "Tester is working on this sample"; leaving an untouched sample releases it, both through the app and when the tab closes or reloads (added `releaseOnExit`). Changed after testing: the history merges one person's edits within 10 minutes into one entry (`20261208140000_history_merge.sql`; tested in the database).
-- Phases 6–8 — not started.
+- Phase 6 — **done** (9 Dec): images uploaded by hand to Arsalan's Google Drive (`ANA Portal Images` with `full` / `preview` / `thumb`, anyone with the link can view); Google Cloud project with no billing, API key limited to the Drive API and the portal's addresses. `scripts/drive_index.py` lists the folder through the API, matches every file to the laptop copy by name and MD5 checksum, downloads a sample of full images to compare byte for byte, and writes `web/public/manifest.json` with each image's Drive ids. Result: 6,237 of 6,237 files matched (2,079 per size), 15 full images byte-identical, all 998 samples load from Drive. The portal falls back to local files for any image without a Drive id. Checked in Chrome: preview, then full quality, from Drive. Site-wide UI fixes the same day: base CSS moved into `@layer base` so spacing utilities apply, `cn` uses `tailwind-merge`, section numbers and legends no longer touch their boxes.
+- Phases 7–8 — not started.
 
 Phases 2–4 need no accounts. Phases 5–6 need the Supabase account and the storage decision; phase 8 needs Vercel.
 

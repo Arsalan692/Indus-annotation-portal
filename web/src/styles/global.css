@@ -46,16 +46,20 @@
   --header-h: 60px;
 }
 
-* { box-sizing: border-box; }
-html, body, #root { height: 100%; }
-body { margin: 0; min-width: 320px; }
-button { font: inherit; cursor: pointer; }
-button:disabled { cursor: not-allowed; }
-a { color: inherit; text-decoration: none; }
-:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 4px; }
-::selection { background: #dfe9fb; }
-h1, h2, h3, h4, p { margin: 0; }
-svg { flex-shrink: 0; }
+/* Element defaults live in the base layer so that utility classes (margins, colours, sizes) on
+   the same elements always win. Unlayered rules here would silently override them. */
+@layer base {
+  html, body, #root { height: 100%; }
+  body { margin: 0; min-width: 320px; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  a { color: inherit; text-decoration: none; }
+  /* The outline follows each element's own corners (round buttons stay round). */
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  ::selection { background: #dfe9fb; }
+  h1, h2, h3, h4, p { margin: 0; }
+  svg { flex-shrink: 0; }
+}
 
 /* Motion: short and calm; switched off when the system asks for reduced motion. */
 @keyframes fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

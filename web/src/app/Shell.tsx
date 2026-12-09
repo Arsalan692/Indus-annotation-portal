@@ -52,7 +52,7 @@ export function Shell() {
         Skip to content
       </a>
 
-      <header className="sticky top-0 z-40 border-b border-line bg-canvas/92 backdrop-blur supports-[backdrop-filter]:bg-canvas/80">
+      <header className="sticky top-0 z-40 border-b border-line bg-canvas/95 backdrop-blur-md">
         <div className="mx-auto flex h-[var(--header-h)] max-w-[1600px] items-center gap-3 px-4 sm:px-6">
           <NavLink to="/" className="flex min-w-0 items-center gap-2.5" aria-label={`${APP.name}, home`}>
             <BrandMark size={30} />

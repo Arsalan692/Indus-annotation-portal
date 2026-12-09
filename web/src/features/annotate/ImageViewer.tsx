@@ -14,7 +14,7 @@ import { motion } from 'motion/react'
 import { AlertTriangle, Check, Expand, Minus, Plus, RotateCw, Shrink, X } from 'lucide-react'
 import { glide } from '../../lib/motion'
 import { QUALITIES, type ImageQuality } from '../../config/patterns'
-import { imageUrl, type ManifestImage } from '../../lib/manifest'
+import { imageSrc, type ManifestImage } from '../../lib/manifest'
 import { isLoaded, markLoaded } from '../../lib/prefetch'
 import { cn } from '../../lib/cn'
 import { Spinner } from '../../components/ui/Spinner'
@@ -60,7 +60,7 @@ export const ImageViewer = forwardRef<ViewerHandle, Props>(function ImageViewer(
   const pinch = useRef<{ dist: number; mid: { x: number; y: number } } | null>(null)
 
   const img = images[index]
-  const fullUrl = imageUrl(img.full)
+  const fullUrl = imageSrc(img, 'full')
   const fullReady = loadedUrl === fullUrl || isLoaded(fullUrl)
   const fullFailed = failedUrl === fullUrl
 
@@ -301,7 +301,7 @@ export const ImageViewer = forwardRef<ViewerHandle, Props>(function ImageViewer(
           >
             <img
               key={`p-${img.key}`}
-              src={imageUrl(img.preview)}
+              src={imageSrc(img, 'preview')}
               alt=""
               draggable={false}
               decoding="async"
@@ -420,7 +420,7 @@ export const ImageViewer = forwardRef<ViewerHandle, Props>(function ImageViewer(
                   active ? 'opacity-100' : 'opacity-60 hover:opacity-100',
                 )}
               >
-                <img src={imageUrl(im.thumb)} alt="" className="h-full w-full object-cover" draggable={false} loading="lazy" />
+                <img src={imageSrc(im, 'thumb')} alt="" className="h-full w-full object-cover" draggable={false} loading="lazy" />
                 {active && (
                   <motion.span
                     layoutId={`thumb-ring-${sampleCode}`}

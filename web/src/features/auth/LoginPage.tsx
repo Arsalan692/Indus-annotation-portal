@@ -111,8 +111,12 @@ export function LoginPage({ mode = 'signin' }: { mode?: 'signin' | 'signup' }) {
             ))}
           </motion.ol>
 
-          <SpecimenShowcase className="mx-auto mt-12 aspect-[1.75/1] w-full max-w-[600px] lg:mx-0 lg:mt-10 lg:max-w-[520px] 2xl:max-w-[600px]" />
-          <p className="mt-7 text-[11px] text-faint">Generated illustrations, not patient images.</p>
+          {/* Side by side with the form on laptops only; on phones and tablets the form comes straight
+              after the introduction instead of a screen further down. */}
+          <div className="hidden lg:block">
+            <SpecimenShowcase className="mt-10 aspect-[1.75/1] w-full max-w-[520px] 2xl:max-w-[600px]" />
+            <p className="mt-7 text-[11px] text-faint">Generated illustrations, not patient images.</p>
+          </div>
         </section>
 
         {/* Sign-in */}

@@ -1,7 +1,7 @@
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import { AlertTriangle, Check, ChevronDown } from 'lucide-react'
 import { QUALITIES, type ImageQuality } from '../../config/patterns'
-import { imageUrl, type ManifestImage } from '../../lib/manifest'
+import { imageSrc, type ManifestImage } from '../../lib/manifest'
 import { cn } from '../../lib/cn'
 
 interface Props {
@@ -34,7 +34,7 @@ export function QualityList({ images, quality, activeIndex, onSelectImage, onCha
               className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
               aria-label={`Show image ${i + 1}`}
             >
-              <img src={imageUrl(im.thumb)} alt="" className="h-9 w-12 shrink-0 rounded bg-viewer object-cover" draggable={false} />
+              <img src={imageSrc(im, 'thumb')} alt="" className="h-9 w-12 shrink-0 rounded bg-viewer object-cover" draggable={false} />
               <span className="text-[13px] font-medium text-ink">Image {i + 1}</span>
             </button>
 

@@ -76,9 +76,13 @@ export function CompartmentSection({ compartment, label, hint, data, onChange, i
 
         {positive && (
           <motion.div key="patterns" {...reveal} className="overflow-hidden">
+            {/* A legend is drawn on the fieldset's top edge, above its padding; floating it makes it
+                lay out like a normal heading, so the space goes above the label, not below it. */}
             <fieldset disabled={readOnly} className="pt-4">
-              <legend className="mb-2 text-[11.5px] font-medium uppercase tracking-[.1em] text-muted">Patterns seen</legend>
-              <div className="flex flex-wrap gap-1.5">
+              <legend className="float-left mb-2 w-full text-[11.5px] font-medium uppercase tracking-[.1em] text-muted">
+                Patterns seen
+              </legend>
+              <div className="clear-left flex flex-wrap gap-1.5">
                 {groups.map((g) => (
                   <ToggleChip
                     key={g.id}
