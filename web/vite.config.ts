@@ -51,18 +51,21 @@ function localImages(): Plugin {
 }
 
 /**
- * Production builds only: the deployed portal loads every image from the main image host
- * (Cloudflare) with Google Drive as backup, so the build stops unless both are set and every
- * image in public/manifest.json has its Drive ids.
+ * Production builds only: the deployed portal needs the shared database (Supabase) and loads every
+ * image from the main image host (Cloudflare) with Google Drive as backup, so the build stops
+ * unless all three are set and every image in public/manifest.json has its Drive ids.
  */
-function requireDriveImages(): Plugin {
+function requireProductionSettings(): Plugin {
   return {
-    name: 'portal-require-drive-images',
+    name: 'portal-require-production-settings',
     apply: 'build',
     configResolved(config) {
       const fail = (why: string) => {
-        throw new Error(`Build stopped: ${why}. Every image must load from the image host and from Google Drive.`)
+        throw new Error(`Build stopped: ${why}. The deployed portal needs Supabase and both image hosts (see web/.env.example).`)
       }
+      // Without these the site would run in local test mode: no accounts, answers kept in one browser.
+      if (!/^https:\/\/[^/]+\.supabase\.co\/?$/.test(config.env.VITE_SUPABASE_URL ?? '')) fail('VITE_SUPABASE_URL (https://….supabase.co) is not set')
+      if (!config.env.VITE_SUPABASE_ANON_KEY) fail('VITE_SUPABASE_ANON_KEY is not set')
       if (!/^https:\/\/[^/]+/.test(config.env.VITE_IMAGE_BASE_URL ?? '')) fail('VITE_IMAGE_BASE_URL (the main image host, https://…) is not set')
       if (!config.env.VITE_GOOGLE_API_KEY) fail('VITE_GOOGLE_API_KEY (the Drive backup) is not set')
       const manifestUrl = config.env.VITE_MANIFEST_URL
@@ -76,6 +79,6 @@ function requireDriveImages(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), localImages(), requireDriveImages()],
+  plugins: [react(), tailwindcss(), localImages(), requireProductionSettings()],
   test: { include: ['src/**/*.test.ts'] },
 })
