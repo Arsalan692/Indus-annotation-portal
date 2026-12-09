@@ -12,14 +12,25 @@ export function markLoaded(url: string): void {
   pending.delete(url)
 }
 
-/** Start downloading in the background. Low priority so it never slows the image on screen. */
-export function prefetch(url: string, priority: 'high' | 'low' = 'low'): void {
-  if (loaded.has(url) || pending.has(url)) return
+/**
+ * Start downloading in the background. Low priority so it never slows the image on screen.
+ * Given several addresses (main host, then backup), tries the next one if a download fails;
+ * the image counts as loaded under its first address.
+ */
+export function prefetch(urls: string | string[], priority: 'high' | 'low' = 'low'): void {
+  const list = typeof urls === 'string' ? [urls] : urls
+  const key = list[0]
+  if (!key || loaded.has(key) || pending.has(key)) return
   const img = new Image()
   img.decoding = 'async'
   img.fetchPriority = priority
-  img.onload = () => markLoaded(url)
-  img.onerror = () => pending.delete(url)
-  img.src = url
-  pending.set(url, img)
+  let i = 0
+  img.onload = () => markLoaded(key)
+  img.onerror = () => {
+    i += 1
+    if (i < list.length) img.src = list[i]
+    else pending.delete(key)
+  }
+  img.src = list[0]
+  pending.set(key, img)
 }

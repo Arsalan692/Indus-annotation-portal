@@ -11,14 +11,19 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { Spinner } from '../../components/ui/Spinner'
 import { useToast } from '../../components/ui/toastContext'
 import {
+  applyScoped,
   emptyData,
+  hasOwnAnswer,
   newAnnotation,
+  removeOwnAnswer,
+  scopedData,
   setAllNegative,
+  startOwnAnswer,
   validate,
   type Annotation,
   type AnnotationData,
 } from '../../lib/annotation'
-import { imageSrc, type ManifestSample } from '../../lib/manifest'
+import { imageSources, type ManifestSample } from '../../lib/manifest'
 import { entryFromAnnotation, nextFree, takenBy } from '../../lib/pool'
 import { prefetch } from '../../lib/prefetch'
 import { cn } from '../../lib/cn'
@@ -113,6 +118,10 @@ function AnnotateSample({ sample }: { sample: ManifestSample }) {
     return { ...base, imageQuality: { ...emptyData(keys).imageQuality, ...base.imageQuality } }
   })
   const [imageIndex, setImageIndex] = useState(0)
+  // Which answer the findings belong to: the whole sample (null) or one image's own answer.
+  const [chosenScope, setChosenScope] = useState<string | null>(null)
+  // Falls back to the whole sample if that image's own answer was removed (or it became Unusable).
+  const scope = chosenScope && hasOwnAnswer(data, chosenScope) ? chosenScope : null
   const [showIssues, setShowIssues] = useState(false)
   const [saveState, setSaveState] = useState<SaveState>(existing ? { kind: 'saved', at: Date.parse(existing.updatedAt) } : { kind: 'idle' })
   const [submitting, setSubmitting] = useState(false)
@@ -298,7 +307,14 @@ function AnnotateSample({ sample }: { sample: ManifestSample }) {
     setShowIssues(true)
     const problems = validate(data)
     if (problems.length > 0) {
-      document.getElementById(`section-${problems[0].target}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      const first = problems[0]
+      // A problem in an image's own answer: open that answer (and image) before scrolling to it.
+      if (first.target !== 'confidence') {
+        const where = first.image ?? null
+        setChosenScope(where)
+        if (where) setImageIndex(Math.max(0, keys.indexOf(where)))
+      }
+      window.setTimeout(() => document.getElementById(`section-${first.target}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30)
       toast({
         tone: 'warn',
         title: problems.length === 1 ? '1 thing still needed' : `${problems.length} things still needed`,
@@ -323,7 +339,7 @@ function AnnotateSample({ sample }: { sample: ManifestSample }) {
       if (((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0) navigate(-1)
       else navigate('/')
     } else goNext(saved)
-  }, [readOnly, data, persist, sample.code, toast, goNext, editing, navigate])
+  }, [readOnly, data, persist, sample.code, toast, goNext, editing, navigate, keys])
 
   const skip = useCallback(() => goNext(latest.current), [goNext])
   const canGoBack = ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0
@@ -366,7 +382,10 @@ function AnnotateSample({ sample }: { sample: ManifestSample }) {
           break
         case 'n':
         case 'N':
-          if (!readOnly) change(setAllNegative(dataRef.current))
+          if (!readOnly) {
+            const d = dataRef.current
+            change(applyScoped(d, scope, setAllNegative(scopedData(d, scope))))
+          }
           break
         case '?':
           setShortcutsOpen(true)
@@ -375,19 +394,19 @@ function AnnotateSample({ sample }: { sample: ManifestSample }) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [saveAndNext, readOnly, change, sample.images.length])
+  }, [saveAndNext, readOnly, change, sample.images.length, scope])
 
   // ---------- warm the cache: rest of this sample, then the likely next sample ----------
   useEffect(() => {
     const t = window.setTimeout(() => {
-      sample.images.forEach((im) => prefetch(imageSrc(im, 'full')))
+      sample.images.forEach((im) => prefetch(imageSources(im, 'full')))
       const next = nextFree(portal.order, portal.pool, session?.userId ?? '', sample.code)
       const ns = next ? portal.sampleByCode.get(next) : undefined
       ns?.images.forEach((im) => {
-        prefetch(imageSrc(im, 'preview'))
-        prefetch(imageSrc(im, 'thumb'))
+        prefetch(imageSources(im, 'preview'))
+        prefetch(imageSources(im, 'thumb'))
       })
-      ns?.images.forEach((im) => prefetch(imageSrc(im, 'full')))
+      ns?.images.forEach((im) => prefetch(imageSources(im, 'full')))
     }, 1200)
     return () => window.clearTimeout(t)
     // Only per sample; answers changing shouldn't restart prefetching.
@@ -442,6 +461,20 @@ function AnnotateSample({ sample }: { sample: ManifestSample }) {
             status={status}
             readOnly={readOnly}
             onShowShortcuts={() => setShortcutsOpen(true)}
+            scope={scope}
+            onScope={(key) => {
+              setChosenScope(key)
+              if (key) setImageIndex(Math.max(0, keys.indexOf(key)))
+            }}
+            onStartOwn={(key) => {
+              change(startOwnAnswer(data, key))
+              setChosenScope(key)
+              setImageIndex(Math.max(0, keys.indexOf(key)))
+            }}
+            onRemoveOwn={(key) => {
+              change(removeOwnAnswer(data, key))
+              setChosenScope(null)
+            }}
           />
           {isAdmin && existing?.status === 'submitted' && <SampleHistory code={sample.code} refreshKey={existing.updatedAt} />}
         </div>

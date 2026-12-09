@@ -4,8 +4,29 @@
     {
       "name": "portal-web",
       "runtimeExecutable": "npm.cmd",
-      "runtimeArgs": ["--prefix", "web", "run", "dev"],
+      "runtimeArgs": [
+        "--prefix",
+        "web",
+        "run",
+        "dev"
+      ],
       "port": 5180
+    },
+    {
+      "name": "portal-test-mode",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "web/node_modules/vite/bin/vite.js",
+        "web",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "5182",
+        "--strictPort",
+        "--mode",
+        "testmode"
+      ],
+      "port": 5182
     }
   ]
 }

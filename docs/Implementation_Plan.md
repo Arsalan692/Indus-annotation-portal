@@ -10,13 +10,13 @@ Agreed in the Indus meeting and afterwards:
 
 | Decision | Choice |
 |---|---|
-| Unit of work | **One sample per screen** (all 1–5 images of that well), with a quality flag per image |
-| AIDA's existing labels | **Hidden** from annotators; used later to measure agreement |
+| Unit of work | **One sample per screen** (all 1–6 images of that well), with a quality flag per image; **an image that looks different from the rest can get its own answer** (agreed 9 Dec) |
+| AIDA's existing labels | **Hidden** from annotators; used later to measure agreement **image by image** (all 2,079) and per sample |
 | Pattern options | ICAP groups (competent level) with an **optional finer AC-code pick** |
 | Structure | Nuclear / Cytoplasmic / Mitotic, each Negative or one or more patterns, each pattern with its own intensity |
 | Intensity scale | Indus scale: 1+ Weak positive · 2+ Positive · 3+/4+ Strong positive (visual estimate, not a titre) |
 | Image quality | Original pixels only: JPG/PNG untouched, BMP/TIFF converted losslessly (checked pixel by pixel). No down-scaling for judging |
-| Hosting | Cloud, **no card on any service**: Vercel (website) + Supabase (logins, database) + **Google Drive** (images, through the Drive API) |
+| Hosting | Cloud, **no card on any service**: Vercel (website) + Supabase (logins, database) + images on **Cloudflare** (main, static files, free unlimited downloads) with **Google Drive** as automatic backup (agreed 9 Dec) |
 | Typing | None required; one optional note box per sample, and a short description only for "Other / unclassified" |
 | Team | Several Indus annotators share the work (Dr. Sabiha, Sidra, others); see §2 |
 | Admins | Arsalan and Dr. Shahzad only (admin accounts are set up by Arsalan; everyone else signs up and is approved) |
@@ -55,9 +55,11 @@ Browser (React app on Vercel)
   ├── Supabase Auth ......... email + password per annotator (accounts created by admin)
   ├── Supabase Postgres ..... profiles, annotations, reservations (row-level security: you see only your own
   │                           answers; everyone sees which samples are taken; admins see all)
-  └── Google Drive .......... full / preview / thumb copies in one dedicated folder, read through the
-                              Drive API (key limited to Drive read-only and to the portal's address);
-                              manifest.json (no labels, random names, Drive file ids) ships with the site
+  ├── Cloudflare (main) ..... full / preview / thumb as static files at ana-portal-images.…workers.dev
+  │                           (images only, no code; not indexed; config cloudflare/images.wrangler.jsonc)
+  └── Google Drive (backup) . the same files in one folder, read through the Drive API (key limited to the
+                              Drive API and the portal's address); used for an image only if Cloudflare fails
+  manifest.json (no labels, random names, Drive file ids) ships with the site
 
 Laptop only (never uploaded)
   └── data/web/private/key_map.csv ... links random sample codes ↔ AIDA sample numbers
@@ -85,6 +87,7 @@ Annotation-Portal-For-Indus/
 ├── scripts/
 │   ├── prepare_images.py      AIDA → lossless web copies + manifest (Phase 1)
 │   ├── drive_index.py         Drive folder → file ids in the manifest, checksum check (Phase 6)
+│   ├── verify_image_host.py   downloads every image from the main host and compares it with the laptop copy
 │   └── join_export.py         CSV export + key map → analysis table (Phase 7)
 ├── supabase/
 │   └── migrations/            database tables and security rules (Phase 5)
@@ -114,6 +117,7 @@ Per sample (one annotation per sample):
 - **Confidence**: Confident · Borderline / not sure
 - **Note** (optional)
 - Status (draft or submitted), time spent, timestamps, who last changed it
+- **Own answer for an image** (optional, only in samples with 2 or more images; see §5.1)
 - **History** (separate table): one row per change after submission, with the editor, time, and the previous and new answer
 
 **ANA result** is computed, not ticked: from the nuclear row (Indus rule: cytoplasmic staining alone is reported as ANA negative). Strongest nuclear intensity gives the grade.
@@ -135,7 +139,18 @@ Per sample (one annotation per sample):
 
 The catalogue lives in one config file, so Indus can add or rename options without code changes elsewhere.
 
-**CSV export**: one row per sample. Columns: sample code, annotator, status, image count, image quality, then for each compartment its status and patterns (e.g. `AC-4:2+; AC-1:3+`), ANA result and grade, confidence, note, time spent, dates. The laptop-only join script adds the AIDA sample number and AIDA's original label for analysis.
+### 5.1 Own answer for an image (agreed 9 Dec)
+
+The sample answer describes what the sample shows overall. When one image clearly shows something different (another pattern, a different intensity, negative while the others are positive), the annotator marks that image **"Answer differs"** and gives it its own nuclear / cytoplasmic / mitotic answer. Images without their own answer take the sample answer.
+
+- Only offered in samples with 2 or more images (493 samples, 1,574 images); the 505 single-image samples are unchanged.
+- **Where:** at the top of Findings, a quiet line "One image looks different? Give it its own answer" opens a list of the sample's images (thumbnails). Choosing one copies the sample answer into that image's answer (so only what differs needs changing) and adds a selector above the answers: *Whole sample · Image 2 · Image 4*, each with its result (e.g. "Positive 2+", or "Not finished"). The image-quality list marks those images "Own answer". (Built this way instead of a switch in each quality row: the control sits where the answers are, and the quality rows stay uncluttered.) Choosing an image shows that image in the viewer, and a line under the selector says "Answering for image 2 only". "Remove own answer" under the selector removes it (after a confirm if it says something different from the sample).
+- **Rules:** an image's answer must be complete, like the sample's; its ANA result is computed the same way and shown on its selector chip. Confidence and the note stay per sample. An image marked Unusable cannot have its own answer.
+- **Stored** inside the same answer record (`imageAnswers`, keyed by image), so the database, reservations and change history need no changes.
+
+**Export and comparison:** two tables. *Samples*: one row per sample (below). *Images*: one row per image (2,079): sample code, image number, image quality, whether the image has its own answer, and the answer that applies to it (its own, or the sample's).
+
+**CSV export**: one row per sample. Columns: sample code, annotator, status, image count, image quality, then for each compartment its status and patterns (e.g. `AC-4:2+; AC-1:3+`), ANA result and grade, confidence, note, time spent, dates. The laptop-only join script adds the AIDA sample number and AIDA's original label for analysis, and compares **every image** with AIDA's label for that image file (scores with and without Unusable images), plus a per-sample table.
 
 ## 6. UI and UX principles
 
@@ -207,7 +222,8 @@ Each phase ends with a check we agree on before moving on.
 | 4 | **Home and review** | Team and personal progress, Continue, lists of drafts / borderline / done, edit a submitted sample | Progress numbers match the saved answers; editing works |
 | 5 | **Accounts, database and shared pool** | Supabase project, tables, row-level security, sign-in, roles; reservations so two people never get the same sample; a sample can be submitted only once; **admins can edit anyone's sample**; **change history** of every edit after submission (written by the database itself, so it cannot be skipped); switch from local store to Supabase | Two test annotators working at the same time never get the same sample; a submitted sample never comes up again; an annotator cannot change a colleague's sample but an admin can; every edit appears in the history with before and after; admin sees everything |
 | 6 | **Image hosting (Google Drive)** | Test with 10 images first; then upload full/preview/thumb to one dedicated Drive folder ("ANA Portal Images — do not touch"), record each file id in the manifest, share as anyone-with-link; Google Cloud project with no billing, API key restricted to Drive read-only and the portal's address; automatic retry on rate limits | Every image loads through the Drive API; full-quality file is byte-identical to the local one |
-| 7 | **Admin and export** | Admin page: progress per annotator, CSV/JSON download, add/remove annotators; `join_export.py` | Exported CSV opens in Excel and matches what was ticked |
+| 6b | **Own answer for an image** (§5.1) | "Answer differs" switch per image, Whole sample / Image N selector, copy-from-sample, validation and ANA result per image, viewer follows the selected image, Home and review unchanged; unit tests | An image's own answer saves, reloads, validates and can be removed; single-image samples look exactly as before |
+| 7 | **Admin and export** | Admin page: progress per annotator, CSV/JSON download, add/remove annotators; `join_export.py`: on the laptop only, joins the export with the private key map and AIDA's labels and writes a comparison workbook with one row per image (all 2,079, using the image's own answer when it has one) and one per sample (ANA result agreement and kappa, per-pattern agreement after mapping AIDA's pattern names to ICAP codes, exact and partial pattern-set match, list of disagreements by sample code; AIDA has no intensity, so intensity is not compared) | Exported CSV opens in Excel and matches what was ticked |
 | 8 | **Testing, deploy and pilot** | Browser tests at three screen sizes; slow-network test; deploy on Vercel; guides for doctors and admin; **pilot: Sidra labels ~20 samples**, we fix what she reports | Pilot feedback addressed; live link shared with Dr. Shahzad |
 
 **Status (9 Dec 2026)**
@@ -221,7 +237,9 @@ Each phase ends with a check we agree on before moving on.
 - Phase 5 — **built; waiting for the first real accounts** to test sign-in end to end. Supabase project `indus-annotation-portal` (Mumbai). Migrations in `supabase/migrations/`: profiles (role, inactive until an admin activates), annotations (one per sample), reservations (30 min, renewed while open), annotation_history (written by a trigger on every edit after submission), guard triggers (ownership never changes, submitted stays submitted), `pool_state` / `reserve_sample` / `release_sample` functions, role checks in a private schema, explicit grants (nothing for anonymous visitors). 19 security scenarios tested inside the database with temporary users (all pass, cleaned up). App: email + password sign-in, Supabase store, pool with reservations, view-only page for samples others have, admin corrections with a banner, change-history panel for admins, refresh of team progress every 30 s. Test mode still works when the two lines in `web/.env.local` are commented out. 33 unit tests, lint and build pass.
 - Phase 5 addition (8 Dec): **self sign-up with admin approval** (agreed with Arsalan): `/signup` page (name, email, password); new accounts are inactive annotators until an admin approves them; a sign-up can never make itself admin; admin page lists people waiting (Approve) and the team (Remove access, not for admins or yourself); Home shows admins how many are waiting. Database functions `admin_list_users` / `admin_set_active` (admins only), 9 more scenarios tested in the database. Supabase setting to change: Authentication → Email → **Confirm email off** (sign-up stays on). Arsalan's account is the first admin (activated 8 Dec).
 - Phase 5 end-to-end test (8 Dec, in Arsalan's Chrome against the real database, accounts "Arsalan Ahmed" (admin) and "Tester"): admin page lists the team; admin correction of Tester's submitted sample keeps owner and status and is recorded in the history; opening a free sample reserves it for 30 min; a sample reserved by Tester is skipped by Save & next and shows "Tester is working on this sample"; leaving an untouched sample releases it, both through the app and when the tab closes or reloads (added `releaseOnExit`). Changed after testing: the history merges one person's edits within 10 minutes into one entry (`20261208140000_history_merge.sql`; tested in the database).
-- Phase 6 — **done** (9 Dec): images uploaded by hand to Arsalan's Google Drive (`ANA Portal Images` with `full` / `preview` / `thumb`, anyone with the link can view); Google Cloud project with no billing, API key limited to the Drive API and the portal's addresses. `scripts/drive_index.py` lists the folder through the API, matches every file to the laptop copy by name and MD5 checksum, downloads a sample of full images to compare byte for byte, and writes `web/public/manifest.json` with each image's Drive ids. Result: 6,237 of 6,237 files matched (2,079 per size), 15 full images byte-identical, all 998 samples load from Drive. The portal falls back to local files for any image without a Drive id. Checked in Chrome: preview, then full quality, from Drive. Site-wide UI fixes the same day: base CSS moved into `@layer base` so spacing utilities apply, `cn` uses `tailwind-merge`, section numbers and legends no longer touch their boxes.
+- Phase 6 — **done** (9 Dec): images uploaded by hand to Arsalan's Google Drive (`ANA Portal Images` with `full` / `preview` / `thumb`, anyone with the link can view); Google Cloud project with no billing, API key limited to the Drive API and the portal's addresses. `scripts/drive_index.py` lists the folder through the API, matches every file to the laptop copy by name and MD5 checksum, downloads a sample of full images to compare byte for byte, and writes `web/public/manifest.json` with each image's Drive ids. Result: 6,237 of 6,237 files matched (2,079 per size), 15 full images byte-identical, all 998 samples load from Drive. No fallback to the laptop: with a Google key set (always, in the deployed portal) every image comes from Drive, the portal refuses to start if any image lacks a Drive id, and the production build stops if the key is missing or `public/manifest.json` is incomplete (`src/lib/driveCheck.ts`, checked in the build and by unit tests). Local images remain only for offline development without a key. Checked in Chrome: preview, then full quality, from Drive. Site-wide UI fixes the same day: base CSS moved into `@layer base` so spacing utilities apply, `cn` uses `tailwind-merge`, section numbers and legends no longer touch their boxes.
+- Phase 6b — **done** (9 Dec): own answer for an image (§5.1). `imageAnswers` in the answer record (no database change; older answers load unchanged); editing goes through a scoped view, so the compartment panels, "All negative" and the `N` key work on whichever answer is selected; checks name the image ("Image 3, Cytoplasmic: …") and Save & next opens that image's answer and scrolls to the problem; the Overall box lists each image's own ANA result; marking an image Unusable drops its own answer; the change history records added / changed / removed image answers. 8 new unit tests (45 in all), lint and build pass. Checked in the browser in local test mode at 1366×768 and 375×812: add, edit, Save & next pointing to image 2, reload keeps it, remove with confirm, Unusable drops it, single-image samples unchanged; fixed in testing: with 5 images the selector was squeezed on a phone, now wraps onto two rows. Then checked in Chrome against the real database (Arsalan's admin account, sample S-0024): the image answer is stored inside the record, survives a full reload, the sample submits with it, an edit after submission keeps it submitted and adds one history row that the admin panel shows as "Image 2 nuclear: … 2+ → … 3+/4+"; test answer, history row and reservation deleted afterwards (database back to 0 / 0 / 0).
+- Phase 6c — **done** (9 Dec): backup host. Cloudflare static files (free, no card) as the main image host, Drive as automatic backup: `HostImg` tries Cloudflare, then the same file on Drive; prefetching does the same; the viewer shows "didn't load" only when both fail. Production builds stop unless both hosts are set and every image has its Drive ids. Uploaded from `data/cf-images` (hard links to the three image folders plus `_headers` with CORS / long cache / noindex and a `robots.txt`); the key map is never staged. Note: `wrangler pages project create` (Wrangler 4.172) also, unasked, added a Cloudflare build plugin and `wrangler.jsonc` to `web/` and deployed a build of the portal to the same address; the image upload replaced it minutes later (checked: the address serves only images, `/`, `/index.html` and `/manifest.json` return 404), and the added files were removed. Image uploads now use `cloudflare/images.wrangler.jsonc` (`npm run images:deploy`). `scripts/verify_image_host.py` downloaded all 6,237 files back from Cloudflare: 6,237 identical to the laptop copies. Checked in Chrome: normal load comes only from Cloudflare (Full quality reached); with Cloudflare pointed at a wrong path every image switched to Drive and reached Full quality. 49 unit tests, lint and build pass.
 - Phases 7–8 — not started.
 
 Phases 2–4 need no accounts. Phases 5–6 need the Supabase account and the storage decision; phase 8 needs Vercel.
@@ -247,6 +265,7 @@ A local demo can be shown at the end of Day 2 even if the cloud accounts are not
 | Lost work | Autosave drafts to the database; resume where you left off |
 | Hints at the answers | Random codes and file names, random order per annotator, labels never uploaded |
 | Google Drive changes its rules or slows us down | Official Drive API only (no embed tricks); image address is one setting, so storage can be swapped (e.g. AWS free plan) without app changes |
+| **Google blocks image downloads from a network** (seen twice on 9 Dec from Arsalan's connection: every Drive download returned Google's "Sorry… automated queries" page until the block lifted by itself) | Handled 9 Dec: images now load from Cloudflare (static files, no download limit); Drive is only the backup, used per image when Cloudflare fails. Both copies checked byte for byte |
 | Image folder deleted or unshared by accident | One clearly named folder; local copy in `data/web` can be re-uploaded with the script |
 | Annotator fatigue | One-click negatives, minimal steps; progress visible; can stop any time |
 | Options don't match Indus practice | Catalogue in one config file; pilot with Sidra before full rollout |

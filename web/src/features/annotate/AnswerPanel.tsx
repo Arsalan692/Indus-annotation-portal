@@ -4,7 +4,12 @@ import { COMPARTMENTS, type ImageQuality } from '../../config/patterns'
 import {
   allImagesUnusable,
   anaResult,
+  applyScoped,
+  ownAnswerKeys,
+  scopedData,
   setAllNegative,
+  setImageQuality,
+  type AnaResult,
   type AnnotationData,
   type Confidence,
   type Issue,
@@ -17,6 +22,7 @@ import { Segmented } from '../../components/ui/Segmented'
 import { Kbd } from '../../components/ui/Kbd'
 import { QualityList } from './QualityList'
 import { CompartmentSection } from './CompartmentSection'
+import { AnswerScope } from './AnswerScope'
 
 interface Props {
   sampleCode: string
@@ -30,6 +36,20 @@ interface Props {
   status: 'new' | 'draft' | 'submitted'
   readOnly: boolean
   onShowShortcuts: () => void
+  /** Image key whose own answer is being edited, or null for the whole sample. */
+  scope: string | null
+  onScope: (key: string | null) => void
+  onStartOwn: (key: string) => void
+  onRemoveOwn: (key: string) => void
+}
+
+function ResultText({ ana }: { ana: AnaResult }) {
+  return (
+    <>
+      {ana.result === 'Incomplete' ? <span className="font-normal text-faint">Not decided yet</span> : ana.result}
+      {ana.grade && <span className="ml-1.5 font-normal text-ink-soft">· {ana.grade}</span>}
+    </>
+  )
 }
 
 function SectionTitle({ n, children, inRow }: { n: number; children: string; inRow?: boolean }) {
@@ -53,11 +73,23 @@ export function AnswerPanel({
   status,
   readOnly,
   onShowShortcuts,
+  scope,
+  onScope,
+  onStartOwn,
+  onRemoveOwn,
 }: Props) {
   const [noteOpen, setNoteOpen] = useState(data.note.length > 0)
   const unusable = allImagesUnusable(data)
   const ana = anaResult(data)
-  const issuesFor = (t: Issue['target']) => (showIssues ? issues.filter((i) => i.target === t).map((i) => i.message) : [])
+  const own = ownAnswerKeys(data)
+  // The findings shown below: the whole sample's, or one image's own answer.
+  const view = scopedData(data, scope)
+  const editView = (next: AnnotationData) => onChange(applyScoped(data, scope, next))
+  const issuesFor = (t: Issue['target']) =>
+    showIssues ? issues.filter((i) => i.target === t && (t === 'confidence' || (i.image ?? null) === scope)).map((i) => i.message) : []
+  const incomplete = new Set(showIssues ? issues.flatMap((i) => (i.image ? [i.image] : [])) : [])
+  const sampleIncomplete = showIssues && issues.some((i) => !i.image && i.target !== 'confidence')
+  const number = (key: string) => images.findIndex((im) => im.key === key) + 1
 
   return (
     <div className="flex flex-col gap-5">
@@ -93,9 +125,10 @@ export function AnswerPanel({
         <QualityList
           images={images}
           quality={data.imageQuality}
+          ownAnswers={own}
           activeIndex={activeIndex}
           onSelectImage={onSelectImage}
-          onChange={(key, q: ImageQuality) => onChange({ ...data, imageQuality: { ...data.imageQuality, [key]: q } })}
+          onChange={(key, q: ImageQuality) => onChange(setImageQuality(data, key, q))}
           readOnly={readOnly}
         />
         <p className="mt-1.5 text-xs text-muted">All images start as Good. Flag only the ones with a problem.</p>
@@ -112,8 +145,8 @@ export function AnswerPanel({
               size="sm"
               variant="ghost"
               icon={<Ban size={14} />}
-              onClick={() => onChange(setAllNegative(data))}
-              title="Set nuclear, cytoplasmic and mitotic to Negative (N)"
+              onClick={() => editView(setAllNegative(view))}
+              title={`Set nuclear, cytoplasmic and mitotic to Negative${scope ? ` for image ${number(scope)}` : ''} (N)`}
               className="-mr-2"
             >
               All negative
@@ -125,20 +158,35 @@ export function AnswerPanel({
             Every image is marked Unusable, so no findings are needed. Save to move on.
           </p>
         ) : (
-          <div className="flex flex-col gap-3">
-            {COMPARTMENTS.map((c) => (
-              <CompartmentSection
-                key={c.id}
-                compartment={c.id}
-                label={c.label}
-                hint={c.hint}
-                data={data}
-                onChange={onChange}
-                issues={issuesFor(c.id)}
-                readOnly={readOnly}
-              />
-            ))}
-          </div>
+          <>
+            <AnswerScope
+              images={images}
+              data={data}
+              scope={scope}
+              onScope={onScope}
+              onStart={onStartOwn}
+              onRemove={onRemoveOwn}
+              incomplete={incomplete}
+              sampleIncomplete={sampleIncomplete}
+              viewerIndex={activeIndex}
+              onShowImage={onSelectImage}
+              readOnly={readOnly}
+            />
+            <div className="flex flex-col gap-3">
+              {COMPARTMENTS.map((c) => (
+                <CompartmentSection
+                  key={c.id}
+                  compartment={c.id}
+                  label={c.label}
+                  hint={c.hint}
+                  data={view}
+                  onChange={editView}
+                  issues={issuesFor(c.id)}
+                  readOnly={readOnly}
+                />
+              ))}
+            </div>
+          </>
         )}
       </div>
 
@@ -146,12 +194,22 @@ export function AnswerPanel({
       <div>
         <SectionTitle n={3}>Overall</SectionTitle>
         <div className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-card">
-          <div className="flex items-baseline justify-between gap-3">
-            <p className="text-[13px] text-muted">ANA result (from nuclear)</p>
-            <p className="text-right text-[14px] font-semibold text-ink">
-              {ana.result === 'Incomplete' ? <span className="font-normal text-faint">Not decided yet</span> : ana.result}
-              {ana.grade && <span className="ml-1.5 font-normal text-ink-soft">· {ana.grade}</span>}
-            </p>
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-baseline justify-between gap-3">
+              <p className="text-[13px] text-muted">{own.length && !unusable ? 'ANA result, whole sample' : 'ANA result (from nuclear)'}</p>
+              <p className="text-right text-[14px] font-semibold text-ink">
+                <ResultText ana={ana} />
+              </p>
+            </div>
+            {!unusable &&
+              own.map((key) => (
+                <div key={key} className="flex items-baseline justify-between gap-3">
+                  <p className="text-[13px] text-muted">Image {number(key)} (own answer)</p>
+                  <p className="text-right text-[13.5px] font-semibold text-ink">
+                    <ResultText ana={anaResult(scopedData(data, key))} />
+                  </p>
+                </div>
+              ))}
           </div>
 
           <div

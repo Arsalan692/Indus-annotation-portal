@@ -1,0 +1,16 @@
+// The portal's main image host: static files only, no code.
+// Upload with `npm run images:deploy` (in web/) after staging data/cf-images; then check every
+// file with `python -I scripts/verify_image_host.py https://ana-portal-images.indus-annotation-portal.workers.dev`.
+// data/cf-images holds hard links to data/web/{full,preview,thumb} plus _headers and robots.txt;
+// data/web/private (the AIDA key map) is never staged or uploaded.
+{
+  "$schema": "../web/node_modules/wrangler/config-schema.json",
+  "name": "ana-portal-images",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "../data/cf-images",
+    "not_found_handling": "none"
+  }
+}

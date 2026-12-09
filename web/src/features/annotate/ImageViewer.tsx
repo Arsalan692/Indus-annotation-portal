@@ -15,6 +15,7 @@ import { AlertTriangle, Check, Expand, Minus, Plus, RotateCw, Shrink, X } from '
 import { glide } from '../../lib/motion'
 import { QUALITIES, type ImageQuality } from '../../config/patterns'
 import { imageSrc, type ManifestImage } from '../../lib/manifest'
+import { HostImg } from './HostImg'
 import { isLoaded, markLoaded } from '../../lib/prefetch'
 import { cn } from '../../lib/cn'
 import { Spinner } from '../../components/ui/Spinner'
@@ -299,27 +300,28 @@ export const ImageViewer = forwardRef<ViewerHandle, Props>(function ImageViewer(
               imageRendering: current.scale >= 2 ? 'pixelated' : 'auto',
             }}
           >
-            <img
+            <HostImg
               key={`p-${img.key}`}
-              src={imageSrc(img, 'preview')}
-              alt=""
+              image={img}
+              kind="preview"
               draggable={false}
               decoding="async"
               fetchPriority="high"
               className="absolute inset-0 h-full w-full"
             />
             {!fullFailed && (
-              <img
+              <HostImg
                 key={`f-${img.key}-${retryNonce}`}
-                src={retryNonce ? `${fullUrl}?r=${retryNonce}` : fullUrl}
-                alt=""
+                image={img}
+                kind="full"
+                retry={retryNonce}
                 draggable={false}
                 decoding="async"
                 onLoad={() => {
                   markLoaded(fullUrl)
                   setLoadedUrl(fullUrl)
                 }}
-                onError={() => setFailedUrl(fullUrl)}
+                onAllFailed={() => setFailedUrl(fullUrl)}
                 className={cn('absolute inset-0 h-full w-full transition-opacity duration-300', fullReady ? 'opacity-100' : 'opacity-0')}
               />
             )}
@@ -420,7 +422,7 @@ export const ImageViewer = forwardRef<ViewerHandle, Props>(function ImageViewer(
                   active ? 'opacity-100' : 'opacity-60 hover:opacity-100',
                 )}
               >
-                <img src={imageSrc(im, 'thumb')} alt="" className="h-full w-full object-cover" draggable={false} loading="lazy" />
+                <HostImg image={im} kind="thumb" className="h-full w-full object-cover" draggable={false} loading="lazy" />
                 {active && (
                   <motion.span
                     layoutId={`thumb-ring-${sampleCode}`}

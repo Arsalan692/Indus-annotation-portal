@@ -1,12 +1,15 @@
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import { AlertTriangle, Check, ChevronDown } from 'lucide-react'
 import { QUALITIES, type ImageQuality } from '../../config/patterns'
-import { imageSrc, type ManifestImage } from '../../lib/manifest'
+import { type ManifestImage } from '../../lib/manifest'
+import { HostImg } from './HostImg'
 import { cn } from '../../lib/cn'
 
 interface Props {
   images: ManifestImage[]
   quality: Record<string, ImageQuality>
+  /** Images with their own answer, marked in their row. */
+  ownAnswers?: string[]
   activeIndex: number
   onSelectImage: (i: number) => void
   onChange: (key: string, q: ImageQuality) => void
@@ -14,7 +17,7 @@ interface Props {
 }
 
 /** One row per image. Every image starts as Good; the annotator only flags problems. */
-export function QualityList({ images, quality, activeIndex, onSelectImage, onChange, readOnly }: Props) {
+export function QualityList({ images, quality, ownAnswers = [], activeIndex, onSelectImage, onChange, readOnly }: Props) {
   return (
     <ul className="flex flex-col gap-1.5">
       {images.map((im, i) => {
@@ -34,8 +37,11 @@ export function QualityList({ images, quality, activeIndex, onSelectImage, onCha
               className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
               aria-label={`Show image ${i + 1}`}
             >
-              <img src={imageSrc(im, 'thumb')} alt="" className="h-9 w-12 shrink-0 rounded bg-viewer object-cover" draggable={false} />
+              <HostImg image={im} kind="thumb" className="h-9 w-12 shrink-0 rounded bg-viewer object-cover" draggable={false} />
               <span className="text-[13px] font-medium text-ink">Image {i + 1}</span>
+              {ownAnswers.includes(im.key) && (
+                <span className="rounded-full border border-accent-line bg-accent-soft px-2 py-px text-[11px] font-medium text-accent-strong">Own answer</span>
+              )}
             </button>
 
             <Menu.Root>

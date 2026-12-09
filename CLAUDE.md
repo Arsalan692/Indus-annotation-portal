@@ -14,7 +14,7 @@ The ANA Annotation Portal: Indus experts (Dr. Sabiha Anis, Sidra and others) lab
 - AIDA's existing labels are hidden: never upload them, never show AIDA sample numbers or original file names. Use the random codes from `data/web/manifest.json`.
 - Options: ICAP groups (competent level) with an optional finer AC code; nuclear / cytoplasmic / mitotic each Negative or patterns with intensity 1+ / 2+ / 3+-4+ (Indus scale, a visual estimate). ANA result is computed from the nuclear row.
 - Image quality: original pixels only (JPG/PNG untouched, BMP/TIFF lossless WebP). Previews are only a loading placeholder. Never apply brightness/contrast filters to microscopy.
-- Hosting with no payment card anywhere: Vercel + Supabase free plans; images on the user's Google Drive via the Drive API.
+- Hosting with no payment card anywhere: Vercel + Supabase free plans; images on Cloudflare static files (main, `cloudflare/images.wrangler.jsonc`) with the user's Google Drive via the Drive API as automatic backup (agreed 9 Dec). Never run `wrangler` in `web/` without `--config ../cloudflare/images.wrangler.jsonc`: its project setup rewrites the app and deploys it.
 - UI: clean, professional, easy for doctors, smooth, responsive (laptop first, tablet stacked, phone usable). ANA / LAB theme: canvas `#f7f7f2`, ink `#14213d`, accent `#245dd8`, IBM Plex Sans + Newsreader. Positive/negative never shown as green/red.
 - Indus Hospital & Health Network and GU Tech names may be used.
 

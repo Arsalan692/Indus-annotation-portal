@@ -5,6 +5,8 @@ import tailwindcss from '@tailwindcss/vite'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { checkDriveIds, describeDriveReport, driveReportOk } from './src/lib/driveCheck'
+
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 
@@ -45,10 +47,35 @@ function localImages(): Plugin {
         })
       })
     },
+  };
+}
+
+/**
+ * Production builds only: the deployed portal loads every image from the main image host
+ * (Cloudflare) with Google Drive as backup, so the build stops unless both are set and every
+ * image in public/manifest.json has its Drive ids.
+ */
+function requireDriveImages(): Plugin {
+  return {
+    name: 'portal-require-drive-images',
+    apply: 'build',
+    configResolved(config) {
+      const fail = (why: string) => {
+        throw new Error(`Build stopped: ${why}. Every image must load from the image host and from Google Drive.`)
+      }
+      if (!/^https:\/\/[^/]+/.test(config.env.VITE_IMAGE_BASE_URL ?? '')) fail('VITE_IMAGE_BASE_URL (the main image host, https://…) is not set')
+      if (!config.env.VITE_GOOGLE_API_KEY) fail('VITE_GOOGLE_API_KEY (the Drive backup) is not set')
+      const manifestUrl = config.env.VITE_MANIFEST_URL
+      if (manifestUrl && manifestUrl !== '/manifest.json') fail(`VITE_MANIFEST_URL must be /manifest.json, not ${manifestUrl}`)
+      const file = path.join(config.publicDir, 'manifest.json')
+      if (!fs.existsSync(file)) fail('public/manifest.json is missing')
+      const report = checkDriveIds(JSON.parse(fs.readFileSync(file, 'utf8')))
+      if (!driveReportOk(report)) fail(`the image list is incomplete: ${describeDriveReport(report)} (run scripts/drive_index.py)`)
+    },
   }
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), localImages()],
+  plugins: [react(), tailwindcss(), localImages(), requireDriveImages()],
   test: { include: ['src/**/*.test.ts'] },
 })
