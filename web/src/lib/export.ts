@@ -61,7 +61,7 @@ function ordered(manifest: Manifest, answers: Iterable<Annotation>): Annotation[
 
 /** Excel reads "1:160" as a clock time and changes it, so the CSVs write "1 in 160". The JSON keeps the original. */
 function titerCell(a: Annotation): string {
-  return titerText(a.data).replace(/(\d)\s*:\s*(\d)/g, '$1 in $2')
+  return (titerText(a.data) || 'Not given').replace(/(\d)\s*:\s*(\d)/g, '$1 in $2')
 }
 
 export const SAMPLE_HEADER = [

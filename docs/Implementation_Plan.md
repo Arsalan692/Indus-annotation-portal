@@ -115,7 +115,7 @@ Per sample (one annotation per sample):
 - **Cytoplasmic**: same
 - **Mitotic**: Negative, patterns, or "Can't assess (no dividing cells)"
 - **Confidence**: Confident · Borderline / not sure
-- **Estimated titer** (optional, whole sample; asked for by Dr. Shahzad, 22 Dec): Not given · 1:80 · 1:160 · 1:320 · 1:640 · Other (typed). An estimate: a real titer needs serum dilution. Never blocks saving
+- **Estimated titer** (optional, whole sample; asked for by Dr. Shahzad, 22 Dec): 1:80 · 1:160 · 1:320 · 1:640 · Other (typed). Nothing is chosen at first; left empty it is exported as "Not given"; tapping the choice again clears it. An estimate: a real titer needs serum dilution. Never blocks saving
 - **Note** (optional)
 - Status (draft or submitted), time spent, timestamps, who last changed it
 - **Own answer for an image** (optional, only in samples with 2 or more images; see §5.1)

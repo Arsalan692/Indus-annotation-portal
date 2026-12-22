@@ -245,13 +245,14 @@ export function AnswerPanel({
             <p className="text-[13px] font-medium text-ink">
               Estimated titer <span className="font-normal text-muted">(optional)</span>
             </p>
-            <p className="mb-2 text-xs text-muted">Your estimate for the whole sample. Leave it out if you’re not sure.</p>
-            <ChoicePills<Titer | 'none'>
+            <p className="mb-2 text-xs text-muted">Your estimate for the whole sample. Leave it empty if you’re not sure; tap a choice again to clear it.</p>
+            <ChoicePills<Titer>
               label="Estimated titer"
-              value={data.titer ?? 'none'}
-              onChange={(v) => onChange({ ...data, titer: v === 'none' ? null : v })}
+              value={data.titer ?? null}
+              onChange={(v) => onChange({ ...data, titer: v })}
+              onClear={() => onChange({ ...data, titer: null })}
               disabled={readOnly}
-              options={[{ value: 'none', label: 'Not given' }, ...TITERS]}
+              options={TITERS}
             />
             {data.titer === 'other' && (
               <input

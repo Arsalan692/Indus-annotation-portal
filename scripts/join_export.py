@@ -176,7 +176,7 @@ def main() -> int:
                 "doctors_any_positive": "Positive" if any_pos else "Negative",
                 "doctors_findings": "; ".join(f"{c}: {', '.join(finding_text(f) for f in active(answer[c])) or answer[c].get('status') or '-'}" for c in COMPARTMENTS),
                 "confidence": data.get("confidence") or "",
-                "estimated_titer": (data.get("titerOther") or "").strip() if data.get("titer") == "other" else (data.get("titer") or ""),
+                "estimated_titer": ((data.get("titerOther") or "").strip() if data.get("titer") == "other" else data.get("titer")) or "Not given",
             }
             if not scored_status:
                 row["scored"] = "no: draft"

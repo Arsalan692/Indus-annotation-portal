@@ -34,7 +34,7 @@ describe('estimated titer', () => {
     expect(i[IMAGE_HEADER.indexOf('sample_estimated_titer')]).toBe('1 in 1280')
     expect(JSON.parse(exportJson(manifest, [a])).samples[0].data.titerOther).toBe('1:1280')
   })
-  it('exports answers saved before the titer existed', () => {
-    expect(sampleRows(manifest, [saved(done())])[0][SAMPLE_HEADER.indexOf('estimated_titer')]).toBe('')
+  it('exports "Not given" when nothing was chosen, also for answers from before the titer existed', () => {
+    expect(sampleRows(manifest, [saved(done())])[0][SAMPLE_HEADER.indexOf('estimated_titer')]).toBe('Not given')
   })
 })

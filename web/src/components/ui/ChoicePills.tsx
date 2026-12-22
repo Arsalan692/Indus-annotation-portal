@@ -6,13 +6,16 @@ import { glide } from '../../lib/motion'
 interface ChoicePillsProps<T extends string> {
   label: string
   options: Array<{ value: T; label: string; meta?: string }>
-  value: T
+  /** null: nothing chosen yet. */
+  value: T | null
   onChange: (v: T) => void
+  /** For optional choices: pressing the chosen pill again clears it. */
+  onClear?: () => void
   disabled?: boolean
 }
 
 /** Single choice that wraps onto several lines; the dark highlight glides to the chosen pill. */
-export function ChoicePills<T extends string>({ label, options, value, onChange, disabled }: ChoicePillsProps<T>) {
+export function ChoicePills<T extends string>({ label, options, value, onChange, onClear, disabled }: ChoicePillsProps<T>) {
   const refs = useRef<Array<HTMLButtonElement | null>>([])
   const pillId = useId()
 
@@ -39,9 +42,9 @@ export function ChoicePills<T extends string>({ label, options, value, onChange,
             type="button"
             role="radio"
             aria-checked={on}
-            tabIndex={on ? 0 : -1}
+            tabIndex={on || (value === null && i === 0) ? 0 : -1}
             disabled={disabled}
-            onClick={() => onChange(o.value)}
+            onClick={() => (on && onClear ? onClear() : onChange(o.value))}
             className={cn(
               'relative inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-medium transition-colors duration-200',
               on ? 'border-ink text-white' : 'border-line-strong bg-surface text-ink-soft hover:border-ink-soft hover:text-ink',
