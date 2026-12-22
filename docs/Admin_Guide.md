@@ -47,7 +47,7 @@ D:\Python\python.exe -I scripts/drive_index.py "<link to the ANA Portal Images f
 ## The website (Vercel)
 
 - Every push to `main` on GitHub (`Arsalan692/Indus-annotation-portal`) deploys automatically. Vercel project settings: Root Directory `web`.
-- **Second address:** https://portal.indus-annotation-portal.workers.dev, a copy on Cloudflare for networks that cannot reach Vercel (same build, database and images). It does **not** update by itself: after a push, run `npm run site:deploy` in `web/`.
+- **Second address:** https://portal.indus-annotation-portal.workers.dev, a copy on Cloudflare for networks that cannot reach Vercel (same build, database and images). GitHub updates it on every push to `main` (`.github/workflows/cloudflare.yml`; see the repository's **Actions** tab). By hand if needed: `npm run site:deploy` in `web/`.
 - Environment variables (Production): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_GOOGLE_API_KEY`, `VITE_IMAGE_BASE_URL`, `VITE_MANIFEST_URL` (`/manifest.json`). They are public by design (every browser receives them). A change needs a new deployment (push, or **Redeploy** in Vercel).
 - The build refuses to finish if any of them is missing or an image lacks its Drive ids, so a broken setup never goes live; the previous version stays up.
 

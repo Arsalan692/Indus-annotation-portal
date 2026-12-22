@@ -95,7 +95,7 @@ D:\Python\python.exe scripts/prepare_images.py "..\Model Training\aida_project_d
 
 Every push to `main` deploys to Vercel (Root Directory `web`, the five variables above set for Production). The production build stops if Supabase or either image host is missing, or if any image lacks its Drive ids, so a broken setup never replaces the live site.
 
-The Cloudflare copy is updated by hand after a push: `npm.cmd run site:deploy` in `web/` (settings in `cloudflare/site.wrangler.jsonc`).
+The Cloudflare copy is updated by GitHub Actions on every push (`.github/workflows/cloudflare.yml`), after the tests pass. By hand: `npm.cmd run site:deploy` in `web/`.
 
 ## Comparing with AIDA's labels
 

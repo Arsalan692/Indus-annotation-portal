@@ -1,0 +1,46 @@
+# Updates the portal's Cloudflare copy on every push to main (Vercel updates itself).
+# Needs, in the repository's Settings > Secrets and variables > Actions:
+#   secret    CLOUDFLARE_API_TOKEN (Cloudflare template "Edit Cloudflare Workers")
+#   variables VITE_SUPABASE_ANON_KEY and VITE_GOOGLE_API_KEY (public by design; same values as Vercel)
+name: Cloudflare copy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Only the newest version matters; never let an older run finish last.
+concurrency:
+  group: cloudflare-copy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://nycymqzircfwzyrsbmqu.supabase.co
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_GOOGLE_API_KEY: ${{ vars.VITE_GOOGLE_API_KEY }}
+          VITE_IMAGE_BASE_URL: https://ana-portal-images.indus-annotation-portal.workers.dev
+          VITE_MANIFEST_URL: /manifest.json
+      - run: npx wrangler deploy --config ../cloudflare/site.wrangler.jsonc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_SEND_METRICS: "false"
