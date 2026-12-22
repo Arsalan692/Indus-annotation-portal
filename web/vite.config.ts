@@ -6,6 +6,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { checkDriveIds, describeDriveReport, driveReportOk } from './src/lib/driveCheck.ts'
+import { packList } from './src/lib/sampleList.ts'
 
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -78,7 +79,53 @@ function requireProductionSettings(): Plugin {
   }
 }
 
+/**
+ * Fast first load: ships the compact image list as its own cacheable file (virtual:sample-list), and
+ * tells the browser up front to fetch it and to open connections to the database and image host.
+ */
+function sampleList(): Plugin {
+  const id = '\0virtual:sample-list'
+  let publicDir = ''
+  let origins: string[] = []
+  return {
+    name: 'portal-sample-list',
+    configResolved(config) {
+      publicDir = config.publicDir
+      origins = [config.env.VITE_SUPABASE_URL, config.env.VITE_IMAGE_BASE_URL].filter((u) => /^https:/.test(u ?? '')).map((u) => new URL(u).origin)
+    },
+    resolveId: (source) => (source === 'virtual:sample-list' ? id : undefined),
+    load(source) {
+      if (source !== id) return
+      const file = path.join(publicDir, 'manifest.json')
+      this.addWatchFile(file)
+      const packed = JSON.stringify(packList(JSON.parse(fs.readFileSync(file, 'utf8'))))
+      return `export default JSON.parse(${JSON.stringify(packed)})`
+    },
+    transformIndexHtml(_html, ctx) {
+      const chunk = Object.values(ctx.bundle ?? {}).find((c) => c.type === 'chunk' && c.facadeModuleId === id)
+      return [
+        ...origins.flatMap((href) => [{ tag: 'link', attrs: { rel: 'preconnect', href }, injectTo: 'head' as const }]),
+        ...(chunk ? [{ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: `/${chunk.fileName}` }, injectTo: 'head' as const }] : []),
+      ]
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), localImages(), requireProductionSettings()],
+  plugins: [react(), tailwindcss(), localImages(), requireProductionSettings(), sampleList()],
+  build: {
+    rolldownOptions: {
+      output: {
+        // Libraries change rarely: keeping them apart means an update only re-downloads our own code.
+        codeSplitting: {
+          groups: [
+            { name: 'supabase', test: /node_modules[\\/]@supabase/ },
+            { name: 'react', test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/ },
+            { name: 'motion', test: /node_modules[\\/](motion|motion-dom|motion-utils|framer-motion)[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
   test: { include: ['src/**/*.test.ts'] },
 })

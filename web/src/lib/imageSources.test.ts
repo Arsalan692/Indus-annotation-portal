@@ -18,19 +18,40 @@ async function load(env: Record<string, string>) {
   return import('./manifest')
 }
 
-afterEach(() => vi.unstubAllEnvs())
+afterEach(() => {
+  vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
+})
 
 describe('image sources', () => {
-  it('tries the main host first, then Google Drive, and never the laptop', async () => {
-    const m = await load({ VITE_IMAGE_BASE_URL: 'https://img.example.dev/', VITE_GOOGLE_API_KEY: 'KEY' })
-    const s = m.imageSources(im, 'full')
-    expect(s).toEqual(['https://img.example.dev/full/k1.webp', 'https://www.googleapis.com/drive/v3/files/DF?alt=media&key=KEY'])
-    expect(m.imageSrc(im, 'thumb')).toBe('https://img.example.dev/thumb/k1.webp')
-    expect(s.some((u) => u.startsWith('/images'))).toBe(false)
+  const full = {
+    dataset: 'd', version: 'v', sampleCount: 1, imageCount: 1, samples: [{ code: 'S-0001', images: [im] }],
+  }
+  const hosted = { VITE_IMAGE_BASE_URL: 'https://img.example.dev/', VITE_GOOGLE_API_KEY: 'KEY', VITE_MANIFEST_URL: '' }
+
+  it('uses the main host, and fetches the Drive ids only when an image has failed', async () => {
+    const fetched = vi.fn(async () => new Response(JSON.stringify(full)))
+    vi.stubGlobal('fetch', fetched)
+    const m = await load(hosted)
+    expect(m.imageSources(im, 'full')).toEqual(['https://img.example.dev/full/k1.webp'])
+    expect(fetched).not.toHaveBeenCalled()
+    const light = { ...im, drive: undefined }
+    expect(await m.backupSource(light, 'full')).toBe('https://www.googleapis.com/drive/v3/files/DF?alt=media&key=KEY')
+    expect(await m.backupSource(light, 'thumb')).toContain('/DT?')
+    expect(fetched).toHaveBeenCalledTimes(1)
   })
 
-  it('refuses an image without its Drive id when Drive is the backup', async () => {
-    const m = await load({ VITE_IMAGE_BASE_URL: 'https://img.example.dev', VITE_GOOGLE_API_KEY: 'KEY' })
+  it('asks for the backup list again after a failed attempt', async () => {
+    const fetched = vi.fn(async () => new Response(JSON.stringify(full)))
+    fetched.mockRejectedValueOnce(new Error('offline'))
+    vi.stubGlobal('fetch', fetched)
+    const m = await load(hosted)
+    expect(await m.backupSource(im, 'full')).toBeNull()
+    expect(await m.backupSource(im, 'full')).toContain('/DF?')
+  })
+
+  it('refuses an image without its Drive id when Drive is the only host', async () => {
+    const m = await load({ VITE_IMAGE_BASE_URL: '', VITE_GOOGLE_API_KEY: 'KEY' })
     expect(() => m.imageSources({ ...im, drive: { full: 'DF' } }, 'thumb')).toThrow(/no Google Drive id/)
   })
 

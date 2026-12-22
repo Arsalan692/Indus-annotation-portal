@@ -12,6 +12,10 @@ import { App } from './app/App'
 import { SessionProvider } from './app/SessionProvider'
 import { ToastProvider } from './components/ui/Toast'
 import { auth } from './store'
+import { loadManifest } from './lib/manifest'
+
+// Start the image list now rather than after the sign-in check. Errors are shown where it is used.
+void loadManifest().catch(() => undefined)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

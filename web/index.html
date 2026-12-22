@@ -8,9 +8,21 @@
     <meta name="robots" content="noindex, nofollow" />
     <meta name="description" content="ANA Annotation Portal: Indus experts label HEp-2 immunofluorescence samples." />
     <title>ANA Annotation Portal</title>
+    <style>
+      /* Shown at once, before the app has downloaded; the app replaces it. */
+      .boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #f7f7f2; color: #14213d; font: 500 15px system-ui, sans-serif; }
+      .boot i { width: 120px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #dfe3ea 30%, #245dd8 50%, #dfe3ea 70%) 0 / 250% 100%; animation: boot 1.3s linear infinite; }
+      @keyframes boot { from { background-position: 125% 0; } to { background-position: -25% 0; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot" role="status">
+        <img src="/favicon.svg" alt="" width="44" height="44" />
+        <span>Loading the ANA Annotation Portal…</span>
+        <i></i>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

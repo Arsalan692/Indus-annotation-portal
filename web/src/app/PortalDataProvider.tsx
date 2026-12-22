@@ -23,9 +23,10 @@ export function PortalDataProvider({ store, children }: { store: AnnotationStore
   const loading = useRef(false)
 
   useEffect(() => {
-    const ctrl = new AbortController()
-    Promise.all([loadManifest(ctrl.signal), store.listPool(), store.listAnswers()])
+    let gone = false
+    Promise.all([loadManifest(), store.listPool(), store.listAnswers()])
       .then(([m, p, a]) => {
+        if (gone) return
         setManifest(m)
         setEntries(p)
         setAnswers(a)
@@ -33,11 +34,13 @@ export function PortalDataProvider({ store, children }: { store: AnnotationStore
         setError(null)
       })
       .catch((e: unknown) => {
-        if (ctrl.signal.aborted) return
+        if (gone) return
         setError(e instanceof Error ? e.message : 'Something went wrong while loading.')
         setStatus('error')
       })
-    return () => ctrl.abort()
+    return () => {
+      gone = true
+    }
   }, [store, attempt, session?.userId])
 
   const retry = useCallback(() => {

@@ -1,6 +1,7 @@
 /** The image list written by scripts/prepare_images.py. Contains no AIDA numbers, names or labels. */
 
 import { checkDriveIds, describeDriveReport, driveReportOk } from './driveCheck'
+import { unpackList, type PackedList } from './sampleList'
 
 export type ImageKind = 'full' | 'preview' | 'thumb'
 
@@ -11,8 +12,9 @@ export interface ManifestImage {
   thumb: string
   width: number
   height: number
-  bytes: number
-  /** Google Drive file ids, added by scripts/drive_index.py once the images are on Drive. */
+  /** Only in the full list. */
+  bytes?: number
+  /** Google Drive file ids (scripts/drive_index.py). Only in the full list; see backupSource. */
   drive?: Partial<Record<ImageKind, string>>
 }
 
@@ -54,19 +56,31 @@ function driveUrl(id: string): string {
 }
 
 /**
- * Every address an image can be loaded from, best first. Each returns the file's exact bytes.
- * There is never a fallback to the laptop: loadManifest has checked every image has its Drive ids.
+ * The addresses known up front, best first. Each returns the file's exact bytes. There is never a
+ * fallback to the laptop once an image host is set. With the main host set, the Drive address comes
+ * from backupSource, only when it is needed.
  */
 export function imageSources(im: ManifestImage, kind: ImageKind): string[] {
   if (!HOSTED) return [`/images/${im[kind]}`]
-  const out: string[] = []
-  if (HOST_BASE) out.push(`${HOST_BASE}/${im[kind]}`)
-  if (DRIVE_MODE) {
-    const id = im.drive?.[kind]
-    if (!id) throw new Error(`Image ${im.key} (${kind}) has no Google Drive id.`)
-    out.push(driveUrl(id))
+  if (HOST_BASE) return [`${HOST_BASE}/${im[kind]}`]
+  const id = im.drive?.[kind]
+  if (!id) throw new Error(`Image ${im.key} (${kind}) has no Google Drive id.`)
+  return [driveUrl(id)]
+}
+
+let backupIds: Promise<Map<string, ManifestImage['drive']>> | null = null
+
+/** The same file on Google Drive, for when the main host failed. Null if there is no backup to try. */
+export async function backupSource(im: ManifestImage, kind: ImageKind): Promise<string | null> {
+  if (!HOST_BASE || !DRIVE_MODE) return null
+  backupIds ??= fetchFullList().then((m) => new Map(m.samples.flatMap((s) => s.images.map((x) => [x.key, x.drive] as const))))
+  try {
+    const id = (await backupIds).get(im.key)?.[kind]
+    return id ? driveUrl(id) : null
+  } catch {
+    backupIds = null // offline just now: the next failed image asks again
+    return null
   }
-  return out
 }
 
 /** The first address to try (also the key under which the image counts as loaded). */
@@ -84,8 +98,8 @@ function isManifest(v: unknown): v is Manifest {
   return !!m && Array.isArray(m.samples) && m.samples.every((s) => typeof s.code === 'string' && Array.isArray(s.images))
 }
 
-export async function loadManifest(signal?: AbortSignal): Promise<Manifest> {
-  const res = await fetch(MANIFEST_URL, { signal, cache: 'no-cache' })
+async function fetchFullList(): Promise<Manifest> {
+  const res = await fetch(MANIFEST_URL, { cache: 'no-cache' })
   if (!res.ok) throw new Error(`The image list could not be loaded (${res.status}).`)
   const data: unknown = await res.json()
   if (!isManifest(data)) throw new Error('The image list is not in the expected format.')
@@ -94,4 +108,18 @@ export async function loadManifest(signal?: AbortSignal): Promise<Manifest> {
     if (!driveReportOk(report)) throw new Error(`The image list is incomplete: ${describeDriveReport(report)}. Please tell an admin.`)
   }
   return data
+}
+
+let list: Promise<Manifest> | null = null
+
+/**
+ * The image list. Asked for as soon as the app starts (main.tsx), so it downloads while the sign-in
+ * is still being checked; later calls share that download. A failed one is tried again next time.
+ */
+export function loadManifest(): Promise<Manifest> {
+  list ??= (HOST_BASE ? import('virtual:sample-list').then((m) => unpackList(m.default as PackedList)) : fetchFullList()).catch((e: unknown) => {
+    list = null
+    throw HOST_BASE ? new Error('The image list could not be loaded. Reload the page to try again.') : e
+  })
+  return list
 }

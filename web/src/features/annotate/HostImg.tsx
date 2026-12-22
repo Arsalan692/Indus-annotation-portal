@@ -1,5 +1,5 @@
 import { useState, type ImgHTMLAttributes } from 'react'
-import { imageSources, withRetry, type ImageKind, type ManifestImage } from '../../lib/manifest'
+import { backupSource, imageSrc, withRetry, type ImageKind, type ManifestImage } from '../../lib/manifest'
 
 interface Props extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'onError'> {
   image: ManifestImage
@@ -12,19 +12,18 @@ interface Props extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'onErr
 
 /** An image loaded from the main image host, switching to the backup host (Drive) if it fails. */
 export function HostImg({ image, kind, retry = 0, onAllFailed, alt = '', ...rest }: Props) {
-  const sources = imageSources(image, kind)
   const id = `${image.key}/${kind}/${retry}`
-  const [attempt, setAttempt] = useState({ id, index: 0 })
-  const index = attempt.id === id ? attempt.index : 0
+  const [attempt, setAttempt] = useState<{ id: string; backup: string | null }>({ id, backup: null })
+  const backup = attempt.id === id ? attempt.backup : null
 
   return (
     <img
       {...rest}
       alt={alt}
-      src={withRetry(sources[index], retry)}
+      src={withRetry(backup ?? imageSrc(image, kind), retry)}
       onError={() => {
-        if (index + 1 < sources.length) setAttempt({ id, index: index + 1 })
-        else onAllFailed?.()
+        if (backup) return onAllFailed?.()
+        void backupSource(image, kind).then((url) => (url ? setAttempt({ id, backup: url }) : onAllFailed?.()))
       }}
     />
   )
