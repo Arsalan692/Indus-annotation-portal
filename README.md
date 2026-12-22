@@ -4,7 +4,7 @@ A web portal where experts at **Indus Hospital & Health Network** label the publ
 
 Requested by Dr. Muhammad Shahzad and Dr. Sabiha Anis in the Indus meeting of 8 December 2026.
 
-**Live:** https://indus-annotation-portal.vercel.app (sign-up needs an admin's approval)
+**Live:** https://indus-annotation-portal.vercel.app (sign-up needs an admin's approval). Copy for networks that block Vercel: https://portal.indus-annotation-portal.workers.dev
 
 **Status:** all phases built and deployed; testing with the team, then a pilot with Indus annotators. Details in [docs/Implementation_Plan.md](docs/Implementation_Plan.md).
 
@@ -94,6 +94,8 @@ D:\Python\python.exe scripts/prepare_images.py "..\Model Training\aida_project_d
 ## Deployment
 
 Every push to `main` deploys to Vercel (Root Directory `web`, the five variables above set for Production). The production build stops if Supabase or either image host is missing, or if any image lacks its Drive ids, so a broken setup never replaces the live site.
+
+The Cloudflare copy is updated by hand after a push: `npm.cmd run site:deploy` in `web/` (settings in `cloudflare/site.wrangler.jsonc`).
 
 ## Comparing with AIDA's labels
 

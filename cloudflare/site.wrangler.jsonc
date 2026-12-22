@@ -1,0 +1,14 @@
+// A second copy of the portal itself, for networks that cannot reach Vercel (found 22 Dec 2026).
+// Same build, same database, same images. Deploy with `npm run site:deploy` (in web/) after every
+// push, so both addresses run the same version.
+{
+  "$schema": "../web/node_modules/wrangler/config-schema.json",
+  "name": "portal",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "../web/dist",
+    "not_found_handling": "single-page-application"
+  }
+}

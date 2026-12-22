@@ -2,6 +2,8 @@
 
 **Address:** https://indus-annotation-portal.vercel.app
 
+**If it does not open on your Wi-Fi, use:** https://portal.indus-annotation-portal.workers.dev (the same portal: same account, same samples). Some internet providers block the first address.
+
 You will be labelling HEp-2 immunofluorescence samples. Each sample is one well with 1 to 6 images. You see one sample per screen, tick what you see, and move on. Every sample is labelled once, by one person, so the team shares the work.
 
 ## 1. Getting in

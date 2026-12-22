@@ -47,6 +47,7 @@ D:\Python\python.exe -I scripts/drive_index.py "<link to the ANA Portal Images f
 ## The website (Vercel)
 
 - Every push to `main` on GitHub (`Arsalan692/Indus-annotation-portal`) deploys automatically. Vercel project settings: Root Directory `web`.
+- **Second address:** https://portal.indus-annotation-portal.workers.dev, a copy on Cloudflare for networks that cannot reach Vercel (same build, database and images). It does **not** update by itself: after a push, run `npm run site:deploy` in `web/`.
 - Environment variables (Production): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_GOOGLE_API_KEY`, `VITE_IMAGE_BASE_URL`, `VITE_MANIFEST_URL` (`/manifest.json`). They are public by design (every browser receives them). A change needs a new deployment (push, or **Redeploy** in Vercel).
 - The build refuses to finish if any of them is missing or an image lacks its Drive ids, so a broken setup never goes live; the previous version stays up.
 
@@ -54,7 +55,7 @@ D:\Python\python.exe -I scripts/drive_index.py "<link to the ANA Portal Images f
 
 | Where | Setting |
 |---|---|
-| Google Cloud → APIs & Services → Credentials → API key | API restrictions: Google Drive API only. Website restrictions: `https://indus-annotation-portal.vercel.app/*`, `http://localhost:5180/*`, `http://127.0.0.1:5180/*` |
+| Google Cloud → APIs & Services → Credentials → API key | API restrictions: Google Drive API only. Website restrictions: `https://indus-annotation-portal.vercel.app/*`, `https://portal.indus-annotation-portal.workers.dev/*`, `http://localhost:5180/*`, `http://127.0.0.1:5180/*` |
 | Supabase → Authentication → URL Configuration | Site URL: `https://indus-annotation-portal.vercel.app` |
 | Supabase → Authentication → Email | Confirm email: off (sign-up stays on; approval is the gate) |
 
@@ -74,4 +75,5 @@ Never share the Supabase service-role key or database password, and never put th
 | A sample shows as taken but nobody is working on it | Reservations end by themselves 30 minutes after the sample was closed |
 | An image does not load | **Retry** in the image corner; if it persists, run the two image checks above |
 | "The samples couldn't be loaded" | Check Supabase is not paused; check the latest Vercel deployment finished |
+| The portal does not open on one Wi-Fi but works on mobile data | The internet provider is blocking Vercel: use the second address above |
 | Someone cannot sign in | Check they are approved and not removed in **Admin → Team** |

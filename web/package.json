@@ -9,6 +9,7 @@
     "preview": "vite preview --host 127.0.0.1 --port 5181",
     "lint": "eslint .",
     "test": "vitest run",
+    "site:deploy": "npm run build && wrangler deploy --config ../cloudflare/site.wrangler.jsonc",
     "images:deploy": "wrangler deploy --config ../cloudflare/images.wrangler.jsonc"
   },
   "dependencies": {
