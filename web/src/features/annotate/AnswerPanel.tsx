@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Ban, Keyboard, MessageSquarePlus } from 'lucide-react'
-import { COMPARTMENTS, type ImageQuality } from '../../config/patterns'
+import { COMPARTMENTS, TITERS, type ImageQuality, type Titer } from '../../config/patterns'
 import {
   allImagesUnusable,
   anaResult,
@@ -18,6 +18,7 @@ import type { ManifestImage } from '../../lib/manifest'
 import { cn } from '../../lib/cn'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
+import { ChoicePills } from '../../components/ui/ChoicePills'
 import { Segmented } from '../../components/ui/Segmented'
 import { Kbd } from '../../components/ui/Kbd'
 import { QualityList } from './QualityList'
@@ -238,6 +239,32 @@ export function AnswerPanel({
                 {m}
               </p>
             ))}
+          </div>
+
+          <div>
+            <p className="text-[13px] font-medium text-ink">
+              Estimated titer <span className="font-normal text-muted">(optional)</span>
+            </p>
+            <p className="mb-2 text-xs text-muted">Your estimate for the whole sample. Leave it out if you’re not sure.</p>
+            <ChoicePills<Titer | 'none'>
+              label="Estimated titer"
+              value={data.titer ?? 'none'}
+              onChange={(v) => onChange({ ...data, titer: v === 'none' ? null : v })}
+              disabled={readOnly}
+              options={[{ value: 'none', label: 'Not given' }, ...TITERS]}
+            />
+            {data.titer === 'other' && (
+              <input
+                type="text"
+                aria-label="Other titer"
+                value={data.titerOther ?? ''}
+                readOnly={readOnly}
+                maxLength={60}
+                onChange={(e) => onChange({ ...data, titerOther: e.target.value })}
+                placeholder="Write the titer, e.g. 1:1280"
+                className="mt-2 h-10 w-full rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-faint focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent/15"
+              />
+            )}
           </div>
 
           {noteOpen || readOnly ? (

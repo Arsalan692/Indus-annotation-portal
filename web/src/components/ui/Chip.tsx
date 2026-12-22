@@ -56,7 +56,7 @@ export function ToggleChip({ pressed, onPressedChange, meta, size = 'md', classN
       {meta && (
         <>
           <span className="sr-only">, </span>
-          <span className={cn('font-normal transition-colors duration-200', pressed ? 'text-accent' : 'text-muted')}>{meta}</span>
+          <span className={cn('shrink-0 whitespace-nowrap font-normal transition-colors duration-200', pressed ? 'text-accent' : 'text-muted')}>{meta}</span>
         </>
       )}
     </button>

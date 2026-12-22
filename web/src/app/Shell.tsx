@@ -54,7 +54,7 @@ export function Shell() {
 
       <header className="sticky top-0 z-40 border-b border-line bg-canvas/95 backdrop-blur-md">
         <div className="mx-auto flex h-[var(--header-h)] max-w-[1600px] items-center gap-3 px-4 sm:px-6">
-          <NavLink to="/" className="flex min-w-0 items-center gap-2.5" aria-label={`${APP.name}, home`}>
+          <NavLink to="/" className="flex min-h-10 min-w-0 items-center gap-2.5" aria-label={`${APP.name}, home`}>
             <BrandMark size={30} />
             <span className="min-w-0 leading-tight">
               <span className="block whitespace-nowrap font-display text-[19px] tracking-[-.01em] text-ink">{APP.shortName}</span>
@@ -85,7 +85,7 @@ export function Shell() {
                       <motion.span
                         layoutId="nav-underline"
                         transition={glide}
-                        className="absolute inset-x-3 -bottom-[13px] h-[2px] rounded-full bg-accent"
+                        className="absolute inset-x-3 -bottom-[calc((var(--header-h)-36px)/2+1px)] h-[2px] rounded-full bg-accent"
                         aria-hidden
                       />
                     )}
@@ -148,7 +148,7 @@ export function Shell() {
               </Sheet.Trigger>
               <Sheet.Portal>
                 <Sheet.Overlay className="overlay-enter fixed inset-0 z-50 bg-ink/35" />
-                <Sheet.Content className="sheet-enter fixed inset-y-0 right-0 z-50 flex w-[min(86vw,320px)] flex-col border-l border-line bg-canvas p-4 shadow-pop focus:outline-none">
+                <Sheet.Content className="sheet-enter fixed inset-y-0 right-0 z-50 flex w-[min(86vw,320px)] flex-col overflow-y-auto border-l border-line bg-canvas p-4 shadow-pop focus:outline-none">
                   <div className="flex items-center justify-between">
                     <Sheet.Title className="font-display text-xl text-ink">Menu</Sheet.Title>
                     <Sheet.Description className="sr-only">Pages and account</Sheet.Description>

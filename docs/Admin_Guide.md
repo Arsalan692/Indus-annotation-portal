@@ -18,7 +18,7 @@ Admins: Arsalan Ahmed and Dr. Shahzad. Portal: https://indus-annotation-portal.v
 | Images (CSV) | One row per image, with the answer that applies to it (its own answer if it has one) |
 | Everything (JSON) | The full answers; input for the comparison script |
 
-Finished and draft samples are both included; the `status` column tells them apart. The files hold only random sample codes, never AIDA numbers or labels.
+The CSVs write an estimated titer of 1:160 as `1 in 160`, because Excel would turn `1:160` into a clock time; the JSON keeps it as entered. Finished and draft samples are both included; the `status` column tells them apart. The files hold only random sample codes, never AIDA numbers or labels.
 
 ## Comparing with AIDA's labels (laptop only)
 

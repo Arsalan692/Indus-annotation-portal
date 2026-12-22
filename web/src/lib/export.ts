@@ -12,6 +12,7 @@ import {
   compartmentText,
   hasOwnAnswer,
   scopedData,
+  titerText,
   type Annotation,
   type CompartmentAnswer,
   type ImageAnswer,
@@ -58,6 +59,11 @@ function ordered(manifest: Manifest, answers: Iterable<Annotation>): Annotation[
   return manifest.samples.flatMap((s) => (byCode.has(s.code) ? [byCode.get(s.code)!] : []))
 }
 
+/** Excel reads "1:160" as a clock time and changes it, so the CSVs write "1 in 160". The JSON keeps the original. */
+function titerCell(a: Annotation): string {
+  return titerText(a.data).replace(/(\d)\s*:\s*(\d)/g, '$1 in $2')
+}
+
 export const SAMPLE_HEADER = [
   'sample_code',
   'status',
@@ -69,6 +75,7 @@ export const SAMPLE_HEADER = [
   'ana_result',
   'ana_grade',
   'confidence',
+  'estimated_titer',
   'note',
   'minutes_spent',
   'created_at',
@@ -94,6 +101,7 @@ export function sampleRows(manifest: Manifest, answers: Iterable<Annotation>): C
       ana.result,
       ana.grade ?? '',
       a.data.confidence ? CONFIDENCE_TEXT[a.data.confidence] : '',
+      titerCell(a),
       a.data.note.trim(),
       Math.round((a.secondsSpent / 60) * 10) / 10,
       a.createdAt,
@@ -116,6 +124,7 @@ export const IMAGE_HEADER = [
   'ana_result',
   'ana_grade',
   'sample_confidence',
+  'sample_estimated_titer',
 ]
 
 /**
@@ -142,6 +151,7 @@ export function imageRows(manifest: Manifest, answers: Iterable<Annotation>): Ce
         ana.result,
         ana.grade ?? '',
         a.data.confidence ? CONFIDENCE_TEXT[a.data.confidence] : '',
+        titerCell(a),
       ]
     }),
   )

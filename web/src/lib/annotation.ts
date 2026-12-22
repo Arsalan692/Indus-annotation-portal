@@ -6,6 +6,7 @@ import {
   type Compartment,
   type ImageQuality,
   type Intensity,
+  type Titer,
 } from '../config/patterns'
 
 export type CompartmentStatus = 'negative' | 'positive' | 'not_assessable'
@@ -40,6 +41,10 @@ export interface AnnotationData {
   /** Own answers by image key. Images not listed take the sample answer. Absent in older answers. */
   imageAnswers?: Record<string, ImageAnswer>
   confidence: Confidence | null
+  /** Optional estimate for the whole sample; never required. Absent in older answers. */
+  titer?: Titer | null
+  /** What was typed when titer is 'other'. */
+  titerOther?: string
   note: string
 }
 
@@ -285,6 +290,12 @@ export function anaResult(data: AnnotationData): AnaResult {
   return { result: 'Incomplete', grade: null }
 }
 
+/** The estimated titer as text, or '' when none was given (including "Other" left blank). */
+export function titerText(data: AnnotationData): string {
+  if (!data.titer) return ''
+  return data.titer === 'other' ? (data.titerOther ?? '').trim() : data.titer
+}
+
 export function findingText(f: Finding): string {
   const group = GROUP_BY_ID[f.group]
   const name = group?.label ?? f.group
@@ -326,6 +337,9 @@ export function describeChanges(before: AnnotationData, after: AnnotationData): 
   if (before.confidence !== after.confidence) {
     lines.push(`Confidence: ${CONFIDENCE_LABEL[before.confidence ?? ''] ?? '—'} → ${CONFIDENCE_LABEL[after.confidence ?? ''] ?? '—'}`)
   }
+  const tb = titerText(before)
+  const ta = titerText(after)
+  if (tb !== ta) lines.push(`Estimated titer: ${tb || 'not given'} → ${ta || 'not given'}`)
   if ((before.note ?? '').trim() !== (after.note ?? '').trim()) lines.push('Note changed')
   return lines
 }

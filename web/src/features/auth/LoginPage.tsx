@@ -86,7 +86,7 @@ export function LoginPage({ mode = 'signin' }: { mode?: 'signin' | 'signup' }) {
         </p>
       </motion.header>
 
-      <main className="mx-auto grid w-full max-w-[1280px] flex-1 items-center gap-12 px-5 pb-10 pt-8 sm:px-8 lg:grid-cols-[1.12fr_1fr] lg:gap-16 lg:px-12 lg:pt-4">
+      <main className="mx-auto grid w-full max-w-[1280px] flex-1 content-start items-center gap-7 px-5 pb-10 pt-5 sm:gap-12 sm:px-8 sm:pt-8 lg:content-normal lg:grid-cols-[1.12fr_1fr] lg:gap-16 lg:px-12 lg:pt-4">
         {/* Introduction and specimens */}
         <section className="min-w-0">
           <motion.p {...rise(1)} className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[.18em] text-[#607088]">
@@ -94,15 +94,15 @@ export function LoginPage({ mode = 'signin' }: { mode?: 'signin' | 'signup' }) {
           </motion.p>
           <motion.h1
             {...rise(2)}
-            className="mt-4 font-display text-[clamp(38px,4.8vw,64px)] leading-[1.03] tracking-[-.035em] text-ink"
+            className="mt-4 font-display text-[clamp(32px,4.8vw,64px)] leading-[1.03] tracking-[-.035em] text-ink"
           >
             Label each sample
             <br /> once, <span className="italic text-accent-strong">carefully</span>.
           </motion.h1>
-          <motion.p {...rise(3)} className="mt-4 max-w-md text-[15px] leading-relaxed text-muted">
+          <motion.p {...rise(3)} className="mt-4 hidden max-w-md text-[15px] leading-relaxed text-muted sm:block">
             Your readings of the {APP.dataset} images build the reference set for Indus’s ANA pattern research.
           </motion.p>
-          <motion.ol {...rise(4)} className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
+          <motion.ol {...rise(4)} className="mt-6 hidden flex-wrap gap-x-6 gap-y-2 sm:flex">
             {STEPS.map((s, i) => (
               <li key={s} className="flex items-center gap-2 text-[13px] text-ink-soft">
                 <span className="font-display text-[15px] tabular-nums text-accent">0{i + 1}</span>

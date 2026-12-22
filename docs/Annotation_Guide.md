@@ -44,7 +44,7 @@ For a positive compartment, tick every pattern you see (ICAP groups). For each p
 
 **One image looks different?** Your answer describes the sample overall. If one image clearly shows something else (another pattern, a different intensity, or negative while the others are positive), use **Give it its own answer** at the top of Findings and pick that image. Its answer starts as a copy of the sample answer; change only what is different. The selector **Whole sample · Image 2 …** switches between the answers, and **Remove own answer** undoes it.
 
-**3. Overall.** The portal shows the ANA result worked out from the nuclear row. Choose **Confident** or **Borderline / not sure**, and add a note if something is unusual.
+**3. Overall.** The portal shows the ANA result worked out from the nuclear row. Choose **Confident** or **Borderline / not sure**. **Estimated titer** is optional: pick 1:80, 1:160, 1:320 or 1:640, or choose **Other** and write it; leave it at **Not given** if you are not sure. Add a note if something is unusual.
 
 Press **Save & next** (or **Ctrl + Enter**). If something is missing, the portal tells you what and scrolls to it.
 

@@ -135,6 +135,17 @@ export const INTENSITIES: Array<{ value: Intensity; label: string; grade: string
   { value: '3+', label: '3+/4+', grade: 'Strong positive', titre: '>1:320' },
 ]
 
+/** Optional estimated titer for the whole sample (asked for by Dr. Shahzad, Dec 2026). 'other' is typed in. */
+export type Titer = '1:80' | '1:160' | '1:320' | '1:640' | 'other'
+
+export const TITERS: Array<{ value: Titer; label: string }> = [
+  { value: '1:80', label: '1:80' },
+  { value: '1:160', label: '1:160' },
+  { value: '1:320', label: '1:320' },
+  { value: '1:640', label: '1:640' },
+  { value: 'other', label: 'Other' },
+]
+
 export type ImageQuality = 'good' | 'blurry' | 'exposure' | 'few_cells' | 'unusable'
 
 export const QUALITIES: Array<{ value: ImageQuality; label: string }> = [

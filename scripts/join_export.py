@@ -14,7 +14,7 @@ What is compared, for every image of every finished sample:
   - Patterns: AIDA's pattern names mapped to the portal's ICAP groups (PATTERN_MAP below), per
     group (both / only AIDA / only doctors, agreement, Cohen's kappa) and per image (exact match,
     overlap). Where both give a finer AC code (e.g. AC-4 vs AC-5), that is compared too.
-  - Intensity is listed but not compared: AIDA has no intensity.
+  - Intensity and the optional estimated titer are listed but not compared: AIDA has neither.
 The answer used for an image is its own answer if the doctor gave one, otherwise the sample's.
 Images marked Unusable are listed and left out of the scores.
 """
@@ -176,6 +176,7 @@ def main() -> int:
                 "doctors_any_positive": "Positive" if any_pos else "Negative",
                 "doctors_findings": "; ".join(f"{c}: {', '.join(finding_text(f) for f in active(answer[c])) or answer[c].get('status') or '-'}" for c in COMPARTMENTS),
                 "confidence": data.get("confidence") or "",
+                "estimated_titer": (data.get("titerOther") or "").strip() if data.get("titer") == "other" else (data.get("titer") or ""),
             }
             if not scored_status:
                 row["scored"] = "no: draft"
@@ -345,7 +346,7 @@ def main() -> int:
     img_cols = ["sample_code", "image_no", "image_key", "aida_sample", "aida_file", "aida_split", "annotator", "status", "quality",
                 "answer_source", "scored", "aida_label", "doctors_any_positive", "agree_label", "aida_nuclear", "doctors_ana", "agree_nuclear",
                 "aida_patterns", "aida_groups", "doctors_groups", "patterns_found", "patterns_missed", "groups_extra", "exact_match",
-                "overlap", "doctors_findings", "confidence"]
+                "overlap", "doctors_findings", "confidence", "estimated_titer"]
     sheet(wb.create_sheet("Images"), img_cols, [[r.get(c, "") for c in img_cols] for r in images], {18: 40, 19: 30, 20: 30, 26: 60})
 
     dis = [r for r in scored if r["agree_label"] == "no" or r["agree_nuclear"] == "no" or r["exact_match"] == "no"]

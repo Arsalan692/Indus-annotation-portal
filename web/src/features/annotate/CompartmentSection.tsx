@@ -156,7 +156,7 @@ function FindingRow({ finding, onPatch, onRemove, readOnly }: {
               type="button"
               onClick={onRemove}
               aria-label={`Remove ${group.label}`}
-              className="-mr-1 -mt-1 rounded-md p-1.5 text-faint transition-colors hover:bg-sunken hover:text-ink"
+              className="-mr-2 -mt-2 flex size-10 shrink-0 items-center justify-center rounded-md text-faint transition-colors hover:bg-sunken hover:text-ink"
             >
               <X size={16} />
             </button>

@@ -15,11 +15,11 @@ export function TakenSample({ sample, name, finished }: { sample: ManifestSample
   const Icon = finished ? UserCheck : UserRoundPen
 
   return (
-    <div className="flex h-full min-h-[calc(100dvh-var(--header-h))] flex-col lg:h-[calc(100dvh-var(--header-h))] lg:flex-row">
-      <section aria-label="Images" className="h-[clamp(260px,48dvh,620px)] shrink-0 lg:h-auto lg:flex-1">
+    <div className="flex h-full min-h-[calc(100dvh-var(--header-h))] flex-col side:h-[calc(100dvh-var(--header-h))] side:min-h-0 side:flex-row">
+      <section aria-label="Images" className="h-[clamp(210px,36dvh,300px)] shrink-0 md:h-[clamp(260px,48dvh,620px)] side:h-auto side:min-w-0 side:flex-1">
         <ImageViewer sampleCode={sample.code} images={sample.images} index={index} onIndexChange={setIndex} quality={quality} />
       </section>
-      <aside className="flex flex-1 flex-col items-start justify-center gap-5 border-line bg-canvas px-6 py-10 lg:w-[460px] lg:flex-none lg:border-l xl:w-[500px]">
+      <aside className="flex flex-1 flex-col items-start justify-center gap-5 border-line bg-canvas px-6 py-10 side:w-[min(54%,var(--answers-w))] side:flex-none side:border-l side:overflow-y-auto">
         <span className="flex size-12 items-center justify-center rounded-full bg-accent-soft text-accent-strong">
           <Icon size={22} aria-hidden />
         </span>

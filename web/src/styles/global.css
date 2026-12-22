@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* Images and answers side by side: laptops, and phones held sideways (too short to stack them). */
+@custom-variant side {
+  @media (min-width: 64rem), (orientation: landscape) and (max-height: 500px) {
+    @slot;
+  }
+}
+
 /* ANA / LAB theme, extended for the portal. */
 @theme {
   --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
@@ -44,6 +51,14 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   --header-h: 60px;
+  --answers-w: 460px;
+}
+@media (min-width: 80rem) { :root { --answers-w: 500px; } }
+@media (orientation: landscape) and (max-height: 500px) { :root { --header-h: 48px; } }
+
+/* iPhones zoom the page when a field with text under 16px is tapped. */
+@media (pointer: coarse), (max-width: 47.99rem) {
+  input, textarea { font-size: 16px !important; }
 }
 
 /* Element defaults live in the base layer so that utility classes (margins, colours, sizes) on

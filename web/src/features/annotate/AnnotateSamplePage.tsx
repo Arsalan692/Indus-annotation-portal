@@ -417,8 +417,8 @@ function AnnotateSample({ sample }: { sample: ManifestSample }) {
   const remaining = issues.length
 
   return (
-    <div className="flex h-full min-h-[calc(100dvh-var(--header-h))] flex-col lg:h-[calc(100dvh-var(--header-h))] lg:flex-row">
-      <section aria-label="Images" className="h-[clamp(260px,48dvh,620px)] shrink-0 lg:h-auto lg:flex-1">
+    <div className="flex h-full min-h-[calc(100dvh-var(--header-h))] flex-col side:h-[calc(100dvh-var(--header-h))] side:min-h-0 side:flex-row">
+      <section aria-label="Images" className="h-[clamp(210px,36dvh,300px)] shrink-0 md:h-[clamp(260px,48dvh,620px)] side:h-auto side:min-w-0 side:flex-1">
         <ImageViewer
           ref={viewer}
           sampleCode={sample.code}
@@ -429,7 +429,7 @@ function AnnotateSample({ sample }: { sample: ManifestSample }) {
         />
       </section>
 
-      <aside aria-label="Answers" className="flex min-h-0 flex-1 flex-col border-line bg-canvas lg:w-[460px] lg:flex-none lg:border-l xl:w-[500px]">
+      <aside aria-label="Answers" className="flex min-h-0 flex-1 flex-col border-line bg-canvas side:w-[min(54%,var(--answers-w))] side:flex-none side:border-l">
         {/* relative: keeps absolutely positioned descendants (screen-reader text) inside this scroller */}
         <div className="scroll-quiet relative flex-1 overflow-y-auto px-4 pb-6 pt-4 sm:px-5">
           {adminCorrecting && existing && (
